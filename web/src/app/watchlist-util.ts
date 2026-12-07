@@ -10,7 +10,14 @@ export interface Draft {
   exclude: string;
 }
 
-export const emptyDraft = (): Draft => ({ name: '', maxPrice: '', queries: '', must: '', any: '', exclude: '' });
+export const emptyDraft = (): Draft => ({
+  name: '',
+  maxPrice: '',
+  queries: '',
+  must: '',
+  any: '',
+  exclude: '',
+});
 
 const lines = (s: string): string[] =>
   s
@@ -49,7 +56,9 @@ export function validateDraft(d: Draft, otherNames: string[]): string | null {
   if (!name) return 'Il nome del gruppo e obbligatorio.';
   if (otherNames.includes(name)) return 'Esiste gia un gruppo con questo nome.';
   if (!lines(d.queries).length) return 'Serve almeno una ricerca.';
-  if (d.maxPrice.trim() && !/^[1-9]\d*$/.test(d.maxPrice.trim())) return 'Il prezzo massimo deve essere un intero positivo.';
-  if (!lines(d.must).length && !lines(d.any).length) return 'Serve almeno una regola in "tutte" o "almeno una".';
+  if (d.maxPrice.trim() && !/^[1-9]\d*$/.test(d.maxPrice.trim()))
+    return 'Il prezzo massimo deve essere un intero positivo.';
+  if (!lines(d.must).length && !lines(d.any).length)
+    return 'Serve almeno una regola in "tutte" o "almeno una".';
   return null;
 }

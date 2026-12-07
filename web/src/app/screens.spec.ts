@@ -7,9 +7,42 @@ import { ResultsTable } from './results-table';
 import { WatchlistEditor } from './watchlist-editor';
 
 const ROWS = [
-  { nuovo: true, coerente: true, sito: 'Yahoo Auctions', gruppo: 'BBS RS', titolo: 'BBS RS 17インチ', prezzo_jpy: 30000, eur: 180, url: 'https://example.com/1', trovato_con: ['BBS RS'], verifica: 'non controllato' },
-  { nuovo: false, coerente: true, sito: 'Rakuma', gruppo: 'Rays', titolo: 'RAYS TE37', prezzo_jpy: 50000, eur: 300, url: 'https://example.com/2', trovato_con: ['Rays'], verifica: 'non controllato' },
-  { nuovo: false, coerente: false, sito: 'Rakuma', gruppo: '', titolo: 'Cerchio sconosciuto', prezzo_jpy: null, eur: null, url: 'https://example.com/3', trovato_con: ['Rays'], verifica: 'non controllato' },
+  {
+    nuovo: true,
+    coerente: true,
+    sito: 'Yahoo Auctions',
+    gruppo: 'BBS RS',
+    titolo: 'BBS RS 17インチ',
+    prezzo_jpy: 30000,
+    eur: 180,
+    url: 'https://example.com/1',
+    trovato_con: ['BBS RS'],
+    verifica: 'non controllato',
+  },
+  {
+    nuovo: false,
+    coerente: true,
+    sito: 'Rakuma',
+    gruppo: 'Rays',
+    titolo: 'RAYS TE37',
+    prezzo_jpy: 50000,
+    eur: 300,
+    url: 'https://example.com/2',
+    trovato_con: ['Rays'],
+    verifica: 'non controllato',
+  },
+  {
+    nuovo: false,
+    coerente: false,
+    sito: 'Rakuma',
+    gruppo: '',
+    titolo: 'Cerchio sconosciuto',
+    prezzo_jpy: null,
+    eur: null,
+    url: 'https://example.com/3',
+    trovato_con: ['Rays'],
+    verifica: 'non controllato',
+  },
 ];
 
 function setup() {
@@ -35,10 +68,14 @@ describe('App shell', () => {
     const { http } = setup();
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    http.expectOne(`${DEFAULT_API}/api/health`).flush({ ok: true, platforms: { yahoo: 'Yahoo Auctions' } });
+    http
+      .expectOne(`${DEFAULT_API}/api/health`)
+      .flush({ ok: true, platforms: { yahoo: 'Yahoo Auctions' } });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('API locale non raggiungibile');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+      'API locale non raggiungibile',
+    );
   });
 
   it('rejects a non-local API address without calling it', () => {
@@ -63,7 +100,9 @@ describe('ResultsTable', () => {
     const fixture = TestBed.createComponent(ResultsTable);
     fixture.detectChanges();
     await fixture.whenStable();
-    http.expectOne(`${DEFAULT_API}/api/results`).flush({ rows: ROWS, updated: '2026-12-07T10:00:00' });
+    http
+      .expectOne(`${DEFAULT_API}/api/results`)
+      .flush({ rows: ROWS, updated: '2026-12-07T10:00:00' });
     await fixture.whenStable();
     fixture.detectChanges();
     return { fixture, el: fixture.nativeElement as HTMLElement };
@@ -148,7 +187,10 @@ describe('WatchlistEditor', () => {
     await fixture.whenStable();
     const req = http.expectOne(`${DEFAULT_API}/api/watchlist`);
     expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual([...GROUPS, { name: 'Rays TE37', queries: ['RAYS TE37'], must: ['TE37'] }]);
+    expect(req.request.body).toEqual([
+      ...GROUPS,
+      { name: 'Rays TE37', queries: ['RAYS TE37'], must: ['TE37'] },
+    ]);
     req.flush({ ok: true, groups: 2 });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -161,7 +203,9 @@ describe('WatchlistEditor', () => {
     fixture.detectChanges();
     (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await fixture.whenStable();
-    http.expectOne(`${DEFAULT_API}/api/watchlist`).flush({ error: 'regex non valida' }, { status: 400, statusText: 'Bad Request' });
+    http
+      .expectOne(`${DEFAULT_API}/api/watchlist`)
+      .flush({ error: 'regex non valida' }, { status: 400, statusText: 'Bad Request' });
     await fixture.whenStable();
     fixture.detectChanges();
     expect(el.querySelector('.error')?.textContent).toContain('regex non valida');

@@ -15,7 +15,9 @@ const PAGE_SIZE = 100;
       }
       <div class="row filters">
         <select (change)="view.set(sel($event, 'coerenti'))">
-          <option value="coerenti" [selected]="view() === 'coerenti'">Coerenti con un gruppo</option>
+          <option value="coerenti" [selected]="view() === 'coerenti'">
+            Coerenti con un gruppo
+          </option>
           <option value="verificare" [selected]="view() === 'verificare'">Da verificare</option>
           <option value="tutti" [selected]="view() === 'tutti'">Tutti</option>
         </select>
@@ -31,9 +33,16 @@ const PAGE_SIZE = 100;
             <option [value]="g" [selected]="group() === g">{{ g }}</option>
           }
         </select>
-        <input type="search" placeholder="Filtra per testo (es. 17インチ, 114.3)" [value]="text()"
-               (input)="text.set(val($event))" />
-        <label><input type="checkbox" [checked]="onlyNew()" (change)="onlyNew.set(!onlyNew())" /> Solo nuovi</label>
+        <input
+          type="search"
+          placeholder="Filtra per testo (es. 17インチ, 114.3)"
+          [value]="text()"
+          (input)="text.set(val($event))"
+        />
+        <label
+          ><input type="checkbox" [checked]="onlyNew()" (change)="onlyNew.set(!onlyNew())" /> Solo
+          nuovi</label
+        >
         <button type="button" (click)="reload()" [disabled]="loading()">Ricarica</button>
       </div>
 
@@ -65,7 +74,11 @@ const PAGE_SIZE = 100;
               <td class="n">{{ r.nuovo ? 'NUOVO' : '' }}</td>
               <td>{{ r.sito }}</td>
               <td>{{ r.gruppo || '—' }}</td>
-              <td><a [href]="r.url" target="_blank" rel="noopener noreferrer">{{ r.titolo || r.url }}</a></td>
+              <td>
+                <a [href]="r.url" target="_blank" rel="noopener noreferrer">{{
+                  r.titolo || r.url
+                }}</a>
+              </td>
               <td class="num">{{ r.prezzo_jpy ?? '' }}</td>
               <td class="num">{{ r.eur ?? '' }}</td>
               <td class="c">{{ tick(r) }}</td>
@@ -74,15 +87,25 @@ const PAGE_SIZE = 100;
               }
             </tr>
           } @empty {
-            <tr><td colspan="8" class="hint">Nessun risultato.</td></tr>
+            <tr>
+              <td colspan="8" class="hint">Nessun risultato.</td>
+            </tr>
           }
         </tbody>
       </table>
 
       <div class="row pager">
-        <button type="button" (click)="go(page().page - 1)" [disabled]="page().page === 0">‹ Prec.</button>
+        <button type="button" (click)="go(page().page - 1)" [disabled]="page().page === 0">
+          ‹ Prec.
+        </button>
         <span>Pagina {{ page().page + 1 }} di {{ page().pages }}</span>
-        <button type="button" (click)="go(page().page + 1)" [disabled]="page().page >= page().pages - 1">Succ. ›</button>
+        <button
+          type="button"
+          (click)="go(page().page + 1)"
+          [disabled]="page().page >= page().pages - 1"
+        >
+          Succ. ›
+        </button>
       </div>
     </section>
   `,

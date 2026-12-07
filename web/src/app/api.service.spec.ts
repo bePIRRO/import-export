@@ -9,7 +9,9 @@ describe('ApiService', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     api = TestBed.inject(ApiService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -38,7 +40,9 @@ describe('ApiService', () => {
 
   it('health marks the API as connected and stores the platforms', async () => {
     const p = api.checkHealth();
-    http.expectOne(`${DEFAULT_API}/api/health`).flush({ ok: true, platforms: { yahoo: 'Yahoo Auctions' } });
+    http
+      .expectOne(`${DEFAULT_API}/api/health`)
+      .flush({ ok: true, platforms: { yahoo: 'Yahoo Auctions' } });
     await p;
     expect(api.connected()).toBe(true);
     expect(api.platforms()).toEqual({ yahoo: 'Yahoo Auctions' });

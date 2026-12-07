@@ -33,7 +33,8 @@ export class ApiService {
 
   /** Ritorna un messaggio d'errore, oppure null se l'indirizzo e' stato accettato. */
   setBaseUrl(url: string): string | null {
-    if (!isValidApiUrl(url)) return "L'indirizzo deve essere locale (http://127.0.0.1:PORTA o http://localhost:PORTA).";
+    if (!isValidApiUrl(url))
+      return "L'indirizzo deve essere locale (http://127.0.0.1:PORTA o http://localhost:PORTA).";
     const clean = url.trim().replace(/\/+$/, '');
     this.baseUrl.set(clean);
     try {

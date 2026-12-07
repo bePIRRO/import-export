@@ -60,7 +60,11 @@ export function groupNames(rows: Row[]): string[] {
   return [...news.keys()].sort((a, b) => news.get(b)! - news.get(a)! || a.localeCompare(b));
 }
 
-export function pageOf<T>(items: T[], page: number, size: number): { items: T[]; page: number; pages: number } {
+export function pageOf<T>(
+  items: T[],
+  page: number,
+  size: number,
+): { items: T[]; page: number; pages: number } {
   const pages = Math.max(1, Math.ceil(items.length / size));
   const p = Math.min(Math.max(0, page), pages - 1);
   return { items: items.slice(p * size, p * size + size), page: p, pages };

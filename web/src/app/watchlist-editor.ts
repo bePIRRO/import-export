@@ -9,9 +9,9 @@ import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlis
     <section class="card">
       <h2>Watchlist</h2>
       <p class="hint">
-        Ogni gruppo è un cerchio da cercare. Le regole sono espressioni regolari (Python, senza distinzione fra
-        maiuscole e minuscole) applicate al titolo. Un elenco per riga. Prima di ogni salvataggio il server
-        tiene una copia in <code>watchlist.json.bak</code>.
+        Ogni gruppo è un cerchio da cercare. Le regole sono espressioni regolari (Python, senza
+        distinzione fra maiuscole e minuscole) applicate al titolo. Un elenco per riga. Prima di
+        ogni salvataggio il server tiene una copia in <code>watchlist.json.bak</code>.
       </p>
       @if (message()) {
         <p [class]="isError() ? 'error' : 'ok'">{{ message() }}</p>
@@ -29,20 +29,35 @@ import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlis
         @if (draft(); as d) {
           <form (submit)="$event.preventDefault(); save()">
             <label>Nome <input [value]="d.name" (input)="set('name', $event)" /></label>
-            <label>Prezzo massimo (¥) <input [value]="d.maxPrice" (input)="set('maxPrice', $event)" inputmode="numeric" /></label>
-            <label>Ricerche inviate al sito (una per riga)
-              <textarea rows="4" [value]="d.queries" (input)="set('queries', $event)"></textarea></label>
-            <label>Regole "tutte" (must): devono combaciare tutte
-              <textarea rows="3" [value]="d.must" (input)="set('must', $event)"></textarea></label>
-            <label>Regole "almeno una" (any)
-              <textarea rows="3" [value]="d.any" (input)="set('any', $event)"></textarea></label>
-            <label>Esclusioni (exclude)
-              <textarea rows="3" [value]="d.exclude" (input)="set('exclude', $event)"></textarea></label>
+            <label
+              >Prezzo massimo (¥)
+              <input [value]="d.maxPrice" (input)="set('maxPrice', $event)" inputmode="numeric"
+            /></label>
+            <label
+              >Ricerche inviate al sito (una per riga)
+              <textarea rows="4" [value]="d.queries" (input)="set('queries', $event)"></textarea>
+            </label>
+            <label
+              >Regole "tutte" (must): devono combaciare tutte
+              <textarea rows="3" [value]="d.must" (input)="set('must', $event)"></textarea>
+            </label>
+            <label
+              >Regole "almeno una" (any)
+              <textarea rows="3" [value]="d.any" (input)="set('any', $event)"></textarea>
+            </label>
+            <label
+              >Esclusioni (exclude)
+              <textarea rows="3" [value]="d.exclude" (input)="set('exclude', $event)"></textarea>
+            </label>
             <div class="row">
               <button type="submit" class="primary" [disabled]="busy()">Salva</button>
-              <button type="button" (click)="select(index())" [disabled]="busy()">Annulla modifiche</button>
+              <button type="button" (click)="select(index())" [disabled]="busy()">
+                Annulla modifiche
+              </button>
               @if (index() >= 0) {
-                <button type="button" class="danger" (click)="remove()" [disabled]="busy()">Elimina gruppo</button>
+                <button type="button" class="danger" (click)="remove()" [disabled]="busy()">
+                  Elimina gruppo
+                </button>
               }
             </div>
           </form>

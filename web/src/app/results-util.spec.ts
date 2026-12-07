@@ -18,7 +18,13 @@ const row = (o: Partial<Row>): Row => ({
 const ROWS: Row[] = [
   row({ titolo: 'BBS RS 17インチ', gruppo: 'BBS RS', prezzo_jpy: 30000, nuovo: true }),
   row({ titolo: 'RAYS TE37', gruppo: 'Rays', prezzo_jpy: null, sito: 'Rakuma' }),
-  row({ titolo: 'Cerchio x', gruppo: '', coerente: false, prezzo_jpy: 500, trovato_con: ['BBS RS'] }),
+  row({
+    titolo: 'Cerchio x',
+    gruppo: '',
+    coerente: false,
+    prezzo_jpy: 500,
+    trovato_con: ['BBS RS'],
+  }),
   row({ titolo: 'WORK EMOTION', gruppo: 'Work', prezzo_jpy: 12000, sito: 'PayPayフリマ' }),
 ];
 
@@ -31,11 +37,16 @@ describe('filterRows', () => {
 
   it('views split coherent and to-verify rows', () => {
     expect(filterRows(ROWS, { ...base, view: 'coerenti' }).length).toBe(3);
-    expect(filterRows(ROWS, { ...base, view: 'verificare' }).map((r) => r.titolo)).toEqual(['Cerchio x']);
+    expect(filterRows(ROWS, { ...base, view: 'verificare' }).map((r) => r.titolo)).toEqual([
+      'Cerchio x',
+    ]);
   });
 
   it('text matches title, group and found-by, case-insensitively', () => {
-    expect(filterRows(ROWS, { ...base, text: 'bbs' }).map((r) => r.titolo)).toEqual(['BBS RS 17インチ', 'Cerchio x']);
+    expect(filterRows(ROWS, { ...base, text: 'bbs' }).map((r) => r.titolo)).toEqual([
+      'BBS RS 17インチ',
+      'Cerchio x',
+    ]);
     expect(filterRows(ROWS, { ...base, text: '17インチ' }).length).toBe(1);
   });
 
@@ -48,13 +59,28 @@ describe('filterRows', () => {
 
 describe('sortRows', () => {
   it('sorts numbers ascending with empty prices last, in both directions', () => {
-    expect(sortRows(ROWS, 'prezzo_jpy', 1).map((r) => r.prezzo_jpy)).toEqual([500, 12000, 30000, null]);
-    expect(sortRows(ROWS, 'prezzo_jpy', -1).map((r) => r.prezzo_jpy)).toEqual([30000, 12000, 500, null]);
+    expect(sortRows(ROWS, 'prezzo_jpy', 1).map((r) => r.prezzo_jpy)).toEqual([
+      500,
+      12000,
+      30000,
+      null,
+    ]);
+    expect(sortRows(ROWS, 'prezzo_jpy', -1).map((r) => r.prezzo_jpy)).toEqual([
+      30000,
+      12000,
+      500,
+      null,
+    ]);
   });
 
   it('sorts text case-insensitively and does not mutate the input', () => {
     const copy = [...ROWS];
-    expect(sortRows(ROWS, 'titolo', 1).map((r) => r.titolo)).toEqual(['BBS RS 17インチ', 'Cerchio x', 'RAYS TE37', 'WORK EMOTION']);
+    expect(sortRows(ROWS, 'titolo', 1).map((r) => r.titolo)).toEqual([
+      'BBS RS 17インチ',
+      'Cerchio x',
+      'RAYS TE37',
+      'WORK EMOTION',
+    ]);
     expect(ROWS).toEqual(copy);
   });
 

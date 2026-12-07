@@ -8,18 +8,26 @@ import { RunStatus } from './models';
     <section class="card">
       <h2>Esegui il tracker</h2>
       <p class="hint">
-        Un giro completo su 3 siti sono circa 700 richieste. Non ripeterlo più volte di seguito: i siti rispondono
-        429 o 503 e ti bloccano per un po'. Se un sito è bloccato, prova prima con "Prova".
+        Un giro completo su 3 siti sono circa 700 richieste. Non ripeterlo più volte di seguito: i
+        siti rispondono 429 o 503 e ti bloccano per un po'. Se un sito è bloccato, prova prima con
+        "Prova".
       </p>
 
       <div class="sites">
         @for (k of siteKeys(); track k) {
           <div class="site">
             <label>
-              <input type="checkbox" [checked]="selected().includes(k)" (change)="toggle(k)" [disabled]="running()" />
+              <input
+                type="checkbox"
+                [checked]="selected().includes(k)"
+                (change)="toggle(k)"
+                [disabled]="running()"
+              />
               {{ api.platforms()[k] }}
             </label>
-            <button type="button" class="small" (click)="probe(k)" [disabled]="running()">Prova</button>
+            <button type="button" class="small" (click)="probe(k)" [disabled]="running()">
+              Prova
+            </button>
             @if (probes()[k]) {
               <span class="probe">{{ probes()[k] }}</span>
             }
@@ -36,7 +44,12 @@ import { RunStatus } from './models';
             }
           </select>
         </label>
-        <button type="button" class="primary" (click)="start()" [disabled]="running() || !selected().length">
+        <button
+          type="button"
+          class="primary"
+          (click)="start()"
+          [disabled]="running() || !selected().length"
+        >
           Avvia
         </button>
         <button type="button" (click)="stop()" [disabled]="!running()">Ferma</button>
@@ -90,8 +103,16 @@ export class RunPanel implements OnInit, OnDestroy {
 
   protected label(state: string): string {
     return (
-      { idle: 'fermo', running: 'in corso', done: 'finito', failed: 'fallito', stopped: 'fermato' } as Record<string, string>
-    )[state] ?? state;
+      (
+        {
+          idle: 'fermo',
+          running: 'in corso',
+          done: 'finito',
+          failed: 'fallito',
+          stopped: 'fermato',
+        } as Record<string, string>
+      )[state] ?? state
+    );
   }
 
   protected toggle(site: string): void {
@@ -106,7 +127,8 @@ export class RunPanel implements OnInit, OnDestroy {
     if (this.api.connected() !== true) return;
     try {
       const s = await this.api.status();
-      if (this.lastState === 'running' && s.state !== 'running') this.api.resultsVersion.update((v) => v + 1);
+      if (this.lastState === 'running' && s.state !== 'running')
+        this.api.resultsVersion.update((v) => v + 1);
       this.lastState = s.state;
       this.status.set(s);
     } catch {
@@ -140,7 +162,9 @@ export class RunPanel implements OnInit, OnDestroy {
       const ok = r.status === 200;
       this.probes.update((p) => ({
         ...p,
-        [site]: ok ? `OK (HTTP 200, ${r.items} oggetti)` : `Problema: ${r.status} - meglio aspettare`,
+        [site]: ok
+          ? `OK (HTTP 200, ${r.items} oggetti)`
+          : `Problema: ${r.status} - meglio aspettare`,
       }));
     } catch (e) {
       this.probes.update((p) => ({ ...p, [site]: this.api.errorMessage(e) }));
