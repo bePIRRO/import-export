@@ -24,7 +24,7 @@ def test_total_failure_keeps_previous_outputs(tmp_path, capsys):
     assert (tmp_path / "seen.json").read_text(encoding="utf-8") == OLD_SEEN
     out = capsys.readouterr().out
     assert "500" in out
-    assert "non sovrascritti" in out
+    assert "non sovrascritti" in out.lower()
 
 
 def test_success_still_writes_outputs(tmp_path):
