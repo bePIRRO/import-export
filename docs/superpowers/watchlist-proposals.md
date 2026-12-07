@@ -2,8 +2,8 @@
 
 Origine: raggruppamento offline (stessa logica di `tracker.assign_group` + esclusioni) su titoli reali:
 8 ricerche Yahoo dal vivo del 2026-12-07 (100 annunci ciascuna circa), fixture e pagine salvate, CSV delle esecuzioni precedenti.
-Campione grezzo 1110 titoli; 162 scartati da esclusioni/prezzo massimo; 773 titoli unici restanti
-(668 assegnati a un gruppo, 105 in "Da verificare"). Il campione e' sbilanciato verso i gruppi generici
+Campione: 916 titoli unici con prezzo > 0; 161 scartati da esclusioni/prezzo massimo; 755 restanti
+(668 assegnati a un gruppo, 87 in "Da verificare"; i 18 nodi categoria a prezzo 0 sono stati tolti). Il campione e' sbilanciato verso i gruppi generici
 (le ricerche usate erano quelle dei gruppi generici + TE37), quindi i gruppi specifici BBS/Advan/Enkei/Weds sono poco coperti.
 
 Nota: `watchlist.json`, i nomi dei gruppi e `DEFAULT_EXCLUDE` NON sono stati toccati.
@@ -46,7 +46,7 @@ Causa ricorrente 2: accessori e carta (centrini, centerplate, cataloghi, poster 
 
 ## B. "Da verificare" (nessun gruppo, non escluso) con rilievo
 
-Su 105 voci: 18 sono nodi di categoria (prezzo 0, es. "ホイール", "17インチ"), circa 75 sono rumore estraneo
+Su 105 voci (campione prima di togliere i nodi): 18 sono nodi di categoria (prezzo 0, es. "ホイール", "17インチ"), circa 75 sono rumore estraneo
 (pneumatici, modellini, parti moto, volanti ecc.) che e' normale finiscano qui. Sotto, i 9 casi veramente rilevanti:
 
 | Prezzo JPY | Titolo | Probabile gruppo | Causa |
@@ -63,36 +63,107 @@ Su 105 voci: 18 sono nodi di categoria (prezzo 0, es. "ホイール", "17イン�
 
 ## C. Modifiche proposte (testuali, da approvare una per una)
 
-Le regex sono in sintassi `re.I` e vengono applicate a titolo normalizzato NFKC (quindi "ＳＳＲ" == "SSR").
+Le regex sono in sintassi `re.I` e vengono applicate al titolo normalizzato NFKC (quindi "ＳＳＲ" == "SSR").
+Ogni proposta e' stata rieseguita offline con `tracker.compile_group` / `tracker.assign_group` su una copia profonda
+dei gruppi in memoria (watchlist.json non scritto) sullo stesso campione (916 titoli unici con prezzo > 0: 668 assegnati,
+87 Da verificare, 161 gia' esclusi) piu' il titolo di regressione SSR 14 pollici. Le esclusioni sono valutate come in `main()`
+(`assign_group`, poi `_ex` del gruppo scelto). "Perdite legittime" = annunci di vere ruote che smetterebbero di corrispondere.
+I test automatici (casi inline) sono in `tests/test_groups.py`; il confronto completo sul campione e' stato fatto con uno script
+fuori repo (campione non versionato), quindi i conteggi qui sotto NON sono riproducibili dal repository, solo dai casi nel test.
 
-1. Accessori e carta, per i gruppi generici (`Work generico`, `Rays generico 当時物`, `SSR generico 当時物`,
-   `BBS generico 鍛造`, `Deep rim / 3 pezzi vintage`, `Forged 1P generico`, `Volk Racing TE37`, `Work Equip`, `Work Euroline`):
-   `exclude` += `["センター\\s*(キャップ|プレート)", "ホイール\\s*キャップ", "ハブリング", "ロックナット", "カタログ|ポスター|広告|額付き|ディスプレ[イィ]|スタンド"]`.
-   In alternativa: aggiungere queste cinque a `DEFAULT_EXCLUDE` (proposta piu' semplice, vale per tutti i gruppi;
-   attualmente c'e' solo `センターキャップのみ`). Da decidere: l'utente potrebbe voler vedere i cappucci rari
-   (es. TE37 centerplate 59000 JPY) come ricerca separata.
-2. `Work Emotion CR Kiwami`: `exclude` += `["至極|SHIGOKU"]`.
-3. `Work Emotion CR Kiwami`: allargare per catturare "WORK 極 ... kiwami" senza EMOTION: sostituire
-   `must` con `["(?<![A-Za-z])WORK(?![A-Za-z])|ワーク"]` e `any` con `["KIWAMI|キワミ|(?<!至)極"]`
-   (rischio: "ワーク 極" in altri prodotti; piu' sicuro: aggiungere `EMOTION|エモーション|KIWAMI` come must e lasciare 極 in any).
-4. `Techno Speed / Advanti / Rodio`: togliere `TWS` da `any` e fare un gruppo `TWS` separato (modifica di struttura,
-   serve il tuo OK); in alternativa `exclude` += `["T66-F|T66F"]` per scartare gli annunci di negozio TWS T66-F.
-5. `BBS RZ`: `exclude` += `["GR\\s*ヤリス|ヤリス"]` oppure imporre `any` = `["(?<![A-Za-z])RZ[0-9]{3}|BBS\\s*RZ"]`
-   (il modello BBS RZ ha codici tipo RZ0xx, e il titolo cita "BBS RZ").
-6. `Forged 1P generico`: `exclude` += `["鍛造並み?|鍛造風|MAT製法"]`.
-7. `BBS generico 鍛造`: rendere `must` meno sensibile al testo: `ホイール|ホイル|WHEEL|インチ|[0-9]J` -> aggiungere `|PCD|[0-9]H` per catturare "BBS【富山】PCD100 ... 鍛造 中古4本".
-8. `SSR generico 当時物`: aggiungere `any`: `スピードスター|SPEED\\s*STAR|ロンシャン|マーク\\s*[123]|MK-?[123]` con un secondo ramo di `must` che non richieda "SSR" (modifica di struttura: va valutata, perche' il match senza "SSR" aumenta il rumore).
-9. Spam di marchi in coda: non risolvibile bene con regex. Opzione: aggiungere in `DEFAULT_EXCLUDE` o per gruppo
-   `exclude`: `["検\\s*[\\(（]?.*(SSR|BBS|RAYS|WORK|ENKEI)"]`, cioe' scartare i titoli con "検(...)" seguito da elenchi di marchi.
-   Coprirebbe "検( ハヤシ テクノ ワーク スピードス..." e "検 SSR ENKEI". Gli altri casi (", ... SSR BBS" a fine titolo)
-   richiederebbero un controllo "marchio nella prima meta' del titolo", che richiede modifica di codice (`group_matches`), non solo watchlist.
-10. Merce nuova di negozio senza "新品" (Work Emotion CR 2P, TWS T66-F): non risolvibile con le sole regex; valutare un
-    `exclude` sul nome del modello (`CR\\s*2P`) se non interessa la merce nuova.
+### C1. Accessori e carta nei gruppi generici
+Gruppi: Work generico, Rays generico 当時物, SSR generico 当時物, BBS generico 鍛造, Deep rim / 3 pezzi vintage,
+Forged 1P generico, Volk Racing TE37, Work Equip, Work Euroline. `exclude` +=
+```
+"^(?!.*(インチ|[0-9]\\s*J|PCD)).*(センター\\s*(キャップ|プレート)|ホイール\\s*キャップ)"
+"ハブリング|ロックナット"
+"カタログ|ポスター|広告|額付き|ホイールスタンド|ディスプレ[イィ]"
+```
+Il primo scarta i cappucci/piastre solo se il titolo NON contiene misure di ruota (インチ, nJ, PCD).
+Una prima versione senza questa condizione scartava ruote vere che citano il cappuccio ("...センターキャップ無し",
+"...4本セット センターキャップ・ナット"): corretta.
+
+| Verifica offline | Risultato |
+|---|---|
+| Annunci che smettono di corrispondere | 49 (tutti accessori, cataloghi, stampe "広告 A4 額付き", ハブリング, cappucci, ホイールスタンド, ENKEI センターキャップ外し) |
+| Perdite legittime | 0 (le 3 della prima versione sono ora mantenute: Euroline `センターキャップ無し` 55000, SSR MK-3 14インチ 122000, TE37SB SR 4本 320000) |
+| Regressione SSR 14 pollici | invariata ("SSR Type-C / GTV01 / Formula") |
+
+### C2 + C3. Work Emotion CR Kiwami: escludere 至極 e catturare "WORK 極 ... kiwami" senza EMOTION (variante sicura, RACCOMANDATA)
+`exclude` += `["至極|SHIGOKU"]` e, per l'allargamento, `must` =
+`["(?<![A-Za-z])WORK(?![A-Za-z])|ワーク", "EMOTION|エモーション|KIWAMI|キワミ"]`, `any` = `["KIWAMI|キワミ|(?<!至)極"]`.
+Il `must` richiede ancora WORK piu' (EMOTION oppure KIWAMI): una semplice `WORK ... 極上` non entra.
+La variante piu' larga (solo `WORK|ワーク` in must) e' SCARTATA: porterebbe annunci WORK non Kiwami.
+
+| Verifica offline (C2+C3 insieme) | Risultato |
+|---|---|
+| Titoli che cambiano | 27 |
+| 至極 (SHIGOKU) che lasciano il gruppo Kiwami | 26 (ora vanno in "Work Emotion CR", dove contengono CR) |
+| Titoli che entrano in Kiwami | 1: "WORK 極 9.5 ±0 ウルトラディープテーパー ... kiwami 2本" (120000, prima in Da verificare) |
+| Perdite legittime (annunci Kiwami veri che escono) | 0 |
+
+### C4. Techno Speed / Advanti / Rodio: scartare TWS T66-F (variante RACCOMANDATA)
+`exclude` += `["T66-F|T66F"]`. `TWS` resta in `any`, quindi le vere TWS (es. RS317 forgiate) mantengono il gruppo.
+Rimuovere TWS dal gruppo (proposta precedente) e' SCARTATO: farebbe perdere le TWS genuine.
+
+| Verifica offline | Risultato |
+|---|---|
+| Annunci che smettono di corrispondere | 63, tutti TWS T66-F di negozio |
+| Perdite legittime | 0; "TWS Motorsport RS317 ... 鍛造 1ピース" resta nel gruppo (caso nel test) |
+
+### C5. BBS RZ: `exclude` += `["ヤリス"]`
+| Verifica offline | Risultato |
+|---|---|
+| Titoli che escono | 2 ("GRヤリス RZ ハイパフォーマンス 純正 BBS ...", 150000 e 200000) |
+| Perdite legittime | 0 nel campione (il campione non ha altri "BBS RZ" veri: copertura debole) |
+
+### C6. Forged 1P generico: `exclude` += `["鍛造並み?|鍛造風|MAT製法"]`
+| Verifica offline | Risultato |
+|---|---|
+| Titoli che escono | 3 (AME TRACER GT-V "鍛造並み" ENKEI MAT, 140140) |
+| Perdite legittime | 0 |
+
+### C7 / C8. BBS generico 鍛造 e SSR generico: seconda `must` con `|PCD`
+`must[1]` = `"ホイール|ホイル|WHEEL|インチ|[0-9]J|PCD"` (aggiunto `|PCD`).
+(La proposta di un ramo senza "SSR" e' RITIRATA: aumenterebbe il rumore; "スピードスター ロンシャン XR4" senza SSR
+resta in Da verificare.)
+
+| Verifica offline | Risultato |
+|---|---|
+| C7: titoli che entrano | 1: "BBS【富山】PCD100 スバル純正 BRZ ... 軽量/鍛造 中古4本" (43800) |
+| C8: titoli che entrano | 1: "当時物 SSR マーク1 4本セット PCD110 5h 175/60R14 ..." (50000) |
+| Titoli che escono | 0; nessun nuovo falso positivo nel campione |
+
+### C9. Spam di marchi dopo "検(": versione corretta
+Vecchia regex (SCARTATA): `検\s*[\(（]?.*(SSR|...)`, con parentesi opzionale scartava "車検対応 SSR STAR FORMULA 14インチ".
+Nuova, sui gruppi generici (stessi 9 di C1): `exclude` +=
+```
+"(?<!車)検\\s*[\\(（].*(SSR|BBS|RAYS|WORK|ENKEI|ワーク|レイズ|エンケイ)"
+```
+La parentesi e' obbligatoria e "車検" e' escluso dal match.
+
+| Verifica offline | Risultato |
+|---|---|
+| Titoli che escono dal campione | 1: "加工鉄ホイール ... 検( ハヤシ テクノ ワーク スピードスター)" (70000, spam) |
+| Perdite legittime | 0 |
+| Casi nel test | "車検対応 SSR STAR FORMULA 14インチ", "車検OK BBS RS ...", "車検 SSR スピードスター ..." restano nel gruppo; titolo SSR 14 pollici invariato |
+| Non coperto | spam senza "検(" (es. "... 検 SSR ENKEI", ", ... SSR BBS" a fine titolo): serve un controllo di codice, non risolvibile con regex senza rischi |
+
+### C10. (OPZIONALE) Work Emotion CR: `exclude` += `["CR\\s*2P"]`
+Scarta 53 annunci "WORK エモーション CR 2P ..." (negozio, 44165-124800 JPY). Sono ruote vere ma probabilmente nuove
+(il titolo non dice 新品, quindi non verificabile). Da applicare solo se non interessano nuovi di negozio.
+Perdite legittime: dipende dalla tua scelta (non conosciamo lo stato).
+
+### Verifica combinata
+Tutte le proposte C1-C9 (+C10) insieme: 200 titoli cambiano, il titolo di regressione SSR 14 pollici resta
+in "SSR Type-C / GTV01 / Formula".
+
+### Non applicabile con sole regex
+Merce nuova di negozio senza "新品" in titolo, e spam di marchi in coda al titolo (richiede modifica di `group_matches`).
 
 ## Limiti
 
-- Nessuna modifica e' stata testata su `watchlist.json` (non toccato); le regex sopra sono proposte e vanno provate con
-  `tracker.assign_group` prima di applicarle.
+- Le proposte sono state rieseguite in memoria su una copia dei gruppi (non su `watchlist.json`, che non e' stato toccato); resta da riprovare dopo l'applicazione vera.
 - Campione concentrato sui gruppi generici e TE37; Advan, Enkei, Weds, Nismo, Prodrive, OZ, Hot Stuff e i gruppi BBS specifici
   hanno pochi o nessun annuncio nel campione, quindi nessun giudizio su di loro.
 - 8 richieste Yahoo dal vivo (ricerca, 1 pagina ciascuna), nessun errore 403/429.
