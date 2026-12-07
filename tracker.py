@@ -432,6 +432,17 @@ def main():
                 if n % 40 == 0:
                     print(f"  ...{n}")
 
+    if not any(st["items"] for st in stats.values()):
+        # Nessun oggetto letto da nessun sito (es. HTTP 500 su tutto): non toccare report, CSV e seen.json.
+        print(f"\nRichieste effettuate: {total_requests}")
+        print("ERRORE: nessun risultato da nessun sito. File precedenti NON sovrascritti "
+              "(report.html, risultati.csv, seen.json).")
+        for p, st in stats.items():
+            codes = ", ".join(sorted(st["errs"])) or "nessun errore"
+            print(f"  {PLATFORMS[p]['label']}: {st['ok']} ok / {st['err']} errori ({codes})")
+        print("Riprova piu' tardi con meno richieste in parallelo (--workers 2).")
+        sys.exit(1)
+
     gmeta = {g["name"]: g for g in groups}
     items = list(results.values())
     for it in items:
