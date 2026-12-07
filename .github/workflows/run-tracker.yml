@@ -1,0 +1,88 @@
+name: Run tracker
+
+# Gira il tracker sui server di GitHub: due volte al giorno (07:00 e 19:00 ora giapponese) e a richiesta.
+# Lo stato (risultati, seen.json, cache) vive nel branch `data`; la web app legge da li'.
+on:
+  schedule:
+    - cron: "0 22,10 * * *"
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Siti separati da virgola (yahoo,paypay,rakuma,jmty)"
+        default: "yahoo,paypay,rakuma"
+      workers:
+        description: "Richieste in parallelo (1-4)"
+        default: "2"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: databranch
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests beautifulsoup4
+
+      - name: Validate watchlist
+        run: |
+          python - <<'EOF'
+          import json, sys, api
+          err = api.validate_watchlist(json.load(open("watchlist.json", encoding="utf-8")))
+          if err:
+              sys.exit("watchlist.json non valida: " + err)
+          EOF
+
+      - name: Restore state from the data branch
+        run: |
+          for f in risultati.csv seen.json results_cache.json; do
+            if [ -f "databranch/$f" ]; then cp "databranch/$f" .; fi
+          done
+
+      - name: Run tracker
+        id: run
+        env:
+          PLATFORMS: ${{ inputs.platforms }}
+          WORKERS: ${{ inputs.workers }}
+        run: |
+          PLATFORMS="${PLATFORMS:-yahoo,paypay,rakuma}"
+          WORKERS="${WORKERS:-2}"
+          [[ "$PLATFORMS" =~ ^[a-z,]+$ ]] || { echo "platforms non valido"; exit 2; }
+          [[ "$WORKERS" =~ ^[1-4]$ ]] || { echo "workers non valido"; exit 2; }
+          set +e
+          PYTHONIOENCODING=utf-8 python tracker.py --platforms "$PLATFORMS" --workers "$WORKERS" > run.log 2>&1
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          tail -n 40 run.log
+
+      - name: Export results and save state
+        if: steps.run.outcome == 'success'
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python export_results.py databranch run.log "$CODE" "$RUN_ID"
+          for f in risultati.csv seen.json results_cache.json; do
+            if [ -f "$f" ]; then cp "$f" databranch/; fi
+          done
+          cd databranch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "data: run $RUN_ID"
+          git push origin HEAD:data
+
+      - name: Fail the job if the tracker failed
+        if: steps.run.outputs.code != '0'
+        run: exit 1
