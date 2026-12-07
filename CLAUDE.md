@@ -27,6 +27,17 @@ Tests never write the real `report.html`, `risultati.csv` or `seen.json`. For li
 
 Platform keys: `yahoo`, `paypay`, `rakuma`, `jmty`. `jmty` is supported but off by default. Mercari and Aucfan are manual links in the report only, never scraped.
 
+### Web app and local API
+
+```
+python api.py                              # local API on http://127.0.0.1:8765 (standard library only)
+cd web && npm install && npm start         # Angular dev server on http://localhost:4200
+cd web && npx ng test --watch=false        # web tests (Vitest)
+MSYS_NO_PATHCONV=1 npx ng build --base-href /import-export/   # production build, as CI does (Git Bash needs the env var)
+```
+
+`api.py` runs `tracker.py` as a subprocess (one run at a time, workers capped at 4), serves `risultati.csv` as JSON, and validates and saves `watchlist.json` (with a `.bak` copy). It binds to 127.0.0.1 only and accepts only the Pages origin `https://bepirro.github.io` and the dev origins; it also checks the Host header. `web/` is a zoneless standalone Angular 22 app with three tabs (run, results, watchlist). The GitHub Pages site is static: it cannot run Python, so it works only while `api.py` runs on the user's PC (Chrome, Edge, Firefox; Safari blocks https-to-localhost). `.github/workflows/pages.yml` tests, builds and deploys `web/` on pushes to `main`; Pages must be set to the "GitHub Actions" source and, on the free plan, the repo must be public.
+
 ## Architecture
 
 Pipeline in `main()`:
