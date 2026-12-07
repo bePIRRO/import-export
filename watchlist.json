@@ -285,7 +285,9 @@
   "name": "Work Ridge / Rezax (当時物)",
   "queries": [
    "ワーク リッジ",
-   "ワーク レザックス 当時物"
+   "ワーク レザックス 当時物",
+   "WORK リッジ",
+   "WORK REZAX 当時物"
   ],
   "max_price_jpy": 250000,
   "must": [
@@ -299,7 +301,8 @@
   "name": "Work generico",
   "queries": [
    "ワーク ホイール 当時物",
-   "WORK ホイール 4本 深リム"
+   "WORK ホイール 4本 深リム",
+   "WORK ホイール 当時物"
   ],
   "max_price_jpy": 250000,
   "must": [
@@ -420,7 +423,8 @@
   "queries": [
    "BBS RS 当時物 メッシュ",
    "BBS RG 当時物 メッシュ",
-   "ビービーエス メッシュ 旧車"
+   "ビービーエス メッシュ 旧車",
+   "BBS メッシュ 旧車"
   ],
   "max_price_jpy": 350000,
   "must": [
@@ -579,7 +583,8 @@
   "queries": [
    "RAYS GRAM LIGHTS 57",
    "レイズ グラムライツ 57",
-   "グラムライツ 57"
+   "グラムライツ 57",
+   "GRAM LIGHTS 57"
   ],
   "max_price_jpy": 250000,
   "must": [
@@ -604,7 +609,8 @@
   "queries": [
    "RAYS VERSUS",
    "レイズ ヴェルサス",
-   "レイズ チームデイトナ"
+   "レイズ チームデイトナ",
+   "RAYS TEAM DAYTONA"
   ],
   "max_price_jpy": 250000,
   "must": [
@@ -619,7 +625,9 @@
   "queries": [
    "レイズ ホイール 当時物",
    "RAYS 鍛造 ホイール 4本",
-   "ボルクレーシング 4本"
+   "ボルクレーシング 4本",
+   "RAYS ホイール 当時物",
+   "VOLK RACING 4本"
   ],
   "max_price_jpy": 450000,
   "must": [
@@ -666,7 +674,8 @@
   "name": "Enkei Racing Revolution",
   "queries": [
    "ENKEI Racing Revolution RS05RR",
-   "エンケイ レーシング レボリューション"
+   "エンケイ レーシング レボリューション",
+   "ENKEI レーシング REVOLUTION"
   ],
   "max_price_jpy": 200000,
   "must": [
@@ -821,7 +830,9 @@
   "queries": [
    "WEDS Kranze",
    "ウェッズ クレンツェ",
-   "ウェッズ 当時物 ホイール"
+   "ウェッズ 当時物 ホイール",
+   "WEDS KRANZE",
+   "WEDS 当時物 ホイール"
   ],
   "max_price_jpy": 200000,
   "must": [
@@ -879,7 +890,9 @@
   "queries": [
    "HOT STUFF G.SPEED",
    "ホットスタッフ ジースピード",
-   "レーシングハート"
+   "レーシングハート",
+   "HOT STUFF ジースピード",
+   "RACING HART"
   ],
   "max_price_jpy": 200000,
   "must": [],
@@ -894,7 +907,9 @@
   "queries": [
    "ロデオドライブ",
    "アドバンティ レーシング",
-   "TWS 鍛造 ホイール"
+   "TWS 鍛造 ホイール",
+   "RODEO DRIVE",
+   "ADVANTI レーシング"
   ],
   "max_price_jpy": 250000,
   "must": [
