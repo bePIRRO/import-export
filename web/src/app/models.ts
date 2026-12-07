@@ -29,6 +29,8 @@ export interface RunStatus {
   exit_code: number | null;
   progress: { done: number; total: number };
   log: string[];
+  /** Solo in modalita' GitHub: pagina del giro su github.com. */
+  run_url?: string | null;
 }
 
 export interface Group {

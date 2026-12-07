@@ -38,6 +38,12 @@ MSYS_NO_PATHCONV=1 npx ng build --base-href /import-export/   # production build
 
 `api.py` runs `tracker.py` as a subprocess (one run at a time, workers capped at 4), serves `risultati.csv` as JSON, and validates and saves `watchlist.json` (with a `.bak` copy). It binds to 127.0.0.1 only and accepts only the Pages origin `https://bepirro.github.io` and the dev origins; it also checks the Host header. `web/` is a zoneless standalone Angular 22 app with three tabs (run, results, watchlist). The GitHub Pages site is static: it cannot run Python, so it works only while `api.py` runs on the user's PC (Chrome, Edge, Firefox; Safari blocks https-to-localhost). `.github/workflows/pages.yml` tests, builds and deploys `web/` on pushes to `main`; Pages must be set to the "GitHub Actions" source and, on the free plan, the repo must be public.
 
+### Hosted run on GitHub Actions
+
+The web app has two modes (selector in the header; the github.io site defaults to GitHub, `ng serve` to the local API). In GitHub mode `.github/workflows/run-tracker.yml` runs `tracker.py` on GitHub's servers: twice a day (cron `0 22,10 * * *` = 07:00 and 19:00 Japan time) and on demand (inputs `platforms`, `workers` 1-4; one run at a time). `.github/workflows/probe-sites.yml` is a manual 3-request probe; on 2026-12-07 all three sites answered it with HTTP 200 from GitHub's runners. State lives in the orphan branch `data` (`risultati.csv`, `seen.json`, `results_cache.json`, plus `results.json` and `run.json` from `export_results.py`); the run workflow restores it, validates `watchlist.json` with `api.validate_watchlist`, runs the tracker, exports and pushes it back. The repo is public, so these listings are public.
+
+The app reads `results.json`/`run.json` from `raw.githubusercontent.com` (no token) and uses the GitHub REST API for the run status, `workflow_dispatch`, cancel and for editing `watchlist.json` by committing to `main`. Those need a fine-grained token the user pastes into the app (stored only in the browser's localStorage; repo `import-export`, Actions and Contents read/write). Without a token the app is read-only. The status is polled every 20 s only with a token (unauthenticated GitHub calls are limited to 60 an hour). `probe` exists only in local mode. Constants (owner, repo, branch names) are in `web/src/app/github.config.ts`.
+
 ## Architecture
 
 Pipeline in `main()`:

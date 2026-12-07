@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ApiService } from './api.service';
 import { Group } from './models';
 import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlist-util';
@@ -10,8 +10,14 @@ import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlis
       <h2>Watchlist</h2>
       <p class="hint">
         Ogni gruppo è un cerchio da cercare. Le regole sono espressioni regolari (Python, senza
-        distinzione fra maiuscole e minuscole) applicate al titolo. Un elenco per riga. Prima di
-        ogni salvataggio il server tiene una copia in <code>watchlist.json.bak</code>.
+        distinzione fra maiuscole e minuscole) applicate al titolo. Un elenco per riga.
+        @if (api.mode() === 'github') {
+          Salvare fa un commit di <code>watchlist.json</code> sul ramo main (serve il token): lo
+          storico di GitHub fa da copia di sicurezza. Il prossimo giro controlla le regole e si
+          ferma subito se sono sbagliate.
+        } @else {
+          Prima di ogni salvataggio il server tiene una copia in <code>watchlist.json.bak</code>.
+        }
       </p>
       @if (message()) {
         <p [class]="isError() ? 'error' : 'ok'">{{ message() }}</p>
@@ -68,8 +74,8 @@ import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlis
     </section>
   `,
 })
-export class WatchlistEditor implements OnInit {
-  private readonly api = inject(ApiService);
+export class WatchlistEditor {
+  protected readonly api = inject(ApiService);
 
   protected readonly groups = signal<Group[]>([]);
   protected readonly index = signal(-1); // -1 = gruppo nuovo, non ancora salvato
@@ -83,8 +89,18 @@ export class WatchlistEditor implements OnInit {
       .filter((_, i) => i !== this.index()),
   );
 
-  ngOnInit(): void {
-    void this.load();
+  constructor() {
+    // carica quando ci si connette e quando si cambia modalita' (locale <-> GitHub)
+    effect(() => {
+      this.api.mode();
+      if (this.api.connected() === true) {
+        untracked(() => {
+          this.index.set(-1);
+          this.draft.set(null);
+          void this.load();
+        });
+      }
+    });
   }
 
   private async load(): Promise<void> {
