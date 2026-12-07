@@ -44,6 +44,8 @@ Per-platform config lives in the `PLATFORMS` dict (search URL builder, `id_re`/`
 
 `name`, `queries` (strings sent to the site search), `max_price_jpy`, `must` (all regexes must match the title), `any` (at least one must match), optional `exclude` (extra reject regexes, added to `DEFAULT_EXCLUDE`). All regexes are case-insensitive and run on the NFKC-normalized title (`norm`). A group with neither `must` nor `any` never matches by title.
 
+`results_cache.json` (git-ignored) holds each site's last kept items. A site that is not scanned, or scanned with errors, gets its cached items merged back into the report, so a single-site or partly failed run does not erase the other sites. A clean scan of a site replaces its cache. Discarded items are not cached.
+
 ## Rules that are easy to break
 
 - Never invoke the `trader-*` / `day-trader-skill` skills in this project. This is wheel resale, not trading.

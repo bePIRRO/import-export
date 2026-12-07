@@ -40,13 +40,15 @@ def make_report(outdir, items=None, seen_text=None, monkeypatch=None, platforms=
             return task, [], st, 0, (attempts or {}).get(page, 1)
         return task, [dict(i) for i in its], 200, 100, (attempts or {}).get(page, 1)
 
-    saved = {k: getattr(tracker, k) for k in ("WATCHLIST", "SEEN", "OUT_CSV", "OUT_HTML", "DEBUG_DIR", "fetch_one")}
+    saved = {k: getattr(tracker, k) for k in ("WATCHLIST", "SEEN", "OUT_CSV", "OUT_HTML", "CACHE", "DEBUG_DIR",
+                                              "fetch_one")}
     saved_argv = sys.argv
     try:
         tracker.WATCHLIST = outdir / "watchlist.json"
         tracker.SEEN = outdir / "seen.json"
         tracker.OUT_CSV = outdir / "risultati.csv"
         tracker.OUT_HTML = outdir / "report.html"
+        tracker.CACHE = outdir / "results_cache.json"
         tracker.DEBUG_DIR = outdir / "debug"
         tracker.fetch_one = fake_fetch
         sys.argv = ["tracker.py", "--platforms", platforms, "--workers", "1"]

@@ -51,6 +51,7 @@ WATCHLIST = BASE / "watchlist.json"
 SEEN = BASE / "seen.json"
 OUT_CSV = BASE / "risultati.csv"
 OUT_HTML = BASE / "report.html"
+CACHE = BASE / "results_cache.json"  # ultimi oggetti letti per sito: riusati se il sito non viene scansionato
 DEBUG_DIR = BASE / "debug"
 VERSION = "v3"
 JPY_EUR = 0.0060  # aggiorna a mano il cambio
@@ -420,6 +421,32 @@ def verify_yahoo(it):
         return it, None
 
 
+def load_cache(path):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def merge_previous(results, cache, stats):
+    """Rimette in `results` gli oggetti della cache per i siti non scansionati o con errori.
+
+    Un sito scansionato senza errori e con oggetti sostituisce la cache; altrimenti i vecchi oggetti che la
+    scansione non ha riletto restano (quelli riletti vincono). Ritorna {sito: oggetti riusati}."""
+    reused = {}
+    for p, old in cache.items():
+        st = stats.get(p)
+        if st is not None and st["items"] and not st["err"]:
+            continue
+        for it in old:
+            key = (p, it["id"])
+            if key not in results:
+                results[key] = dict(it, platform=p, found_by=list(it.get("found_by", [])))
+                reused[p] = reused.get(p, 0) + 1
+    return reused
+
+
 def load_seen(path):
     """Legge seen.json -> (insieme, first_run). File assente, vuoto o corrotto = prima esecuzione."""
     try:
@@ -514,6 +541,11 @@ def main():
         print_failed(failed)
         print("Riprova piu' tardi con meno richieste in parallelo (--workers 2).")
         sys.exit(1)
+
+    reused = merge_previous(results, load_cache(CACHE), stats)
+    for p, n_old in reused.items():
+        print(f"Risultati precedenti riusati per {PLATFORMS[p]['label']}: {n_old} oggetti "
+              f"(sito non scansionato o con errori)")
 
     gmeta = {g["name"]: g for g in groups}
     items = list(results.values())
@@ -635,6 +667,11 @@ def main():
     OUT_HTML.write_text("".join(h), encoding="utf-8")
     # seen.json per ultimo: se CSV/HTML falliscono (es. CSV aperto in Excel) le novità restano NUOVE
     SEEN.write_text(json.dumps(sorted(set(seen) | {f"{k[0]}:{k[1]}" for k in results})), encoding="utf-8")
+    new_cache = {}
+    for it in items:
+        new_cache.setdefault(it["platform"], []).append(
+            {k: it[k] for k in ("id", "title", "price_jpy", "url", "found_by", "query") if k in it})
+    CACHE.write_text(json.dumps(new_cache, ensure_ascii=False), encoding="utf-8")
 
     print(f"\nRichieste effettuate: {total_requests}")
     print(f"Fatto in {time.time() - t0:.0f}s. Coerenti: {n_ok} | da verificare: {len(unverified)} | scartati: {scartati}")

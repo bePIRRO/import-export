@@ -9,3 +9,4 @@ node_modules/
 .superpowers/
 *.zip
 .pytest_cache/
+results_cache.json
