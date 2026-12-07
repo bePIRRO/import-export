@@ -153,6 +153,8 @@ def parse_json_blobs(soup, plat):
             if not iid or not title or not plat["id_ok"].search(iid):
                 continue
             price = next((to_int(d[k]) for k in PRICE_KEYS if k in d and to_int(d[k]) is not None), None)
+            if price is None:
+                continue  # senza prezzo non è un'inserzione (es. nodi categoria {id,name})
             items.setdefault(iid, {"id": iid, "title": title, "price_jpy": price,
                                    "url": plat["item_url"].format(id=iid)})
     return list(items.values())
