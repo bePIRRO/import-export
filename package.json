@@ -1,0 +1,11 @@
+{
+  "name": "import-export-tracker-tests",
+  "private": true,
+  "description": "Solo dev: test JS del report (jsdom)",
+  "scripts": {
+    "test": "node tests/js/sort_filter.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
+}

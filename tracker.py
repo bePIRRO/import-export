@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Tracker usato giapponese v2 - Yahoo Auctions, PayPayフリマ, Rakuma (+ link manuali Mercari/Aucfan/Jmty)
+Tracker usato giapponese v3 - Yahoo Auctions, PayPayフリマ, Rakuma (+ link manuali Mercari/Aucfan/Jmty)
 
 USO (sul tuo computer):
     pip install requests beautifulsoup4
@@ -52,6 +52,7 @@ SEEN = BASE / "seen.json"
 OUT_CSV = BASE / "risultati.csv"
 OUT_HTML = BASE / "report.html"
 DEBUG_DIR = BASE / "debug"
+VERSION = "v3"
 JPY_EUR = 0.0060  # aggiorna a mano il cambio
 
 HEADERS = {
@@ -270,7 +271,9 @@ def fetch_one(task, debug, page=1):
     url, params = plat["url"](query, page)
     time.sleep(random.uniform(0.2, 0.7))
     last_err = None
+    attempts = 0
     for attempt in range(2):
+        attempts += 1
         try:
             r = session().get(url, params=params, timeout=25)
             if r.status_code == 200:
@@ -279,13 +282,13 @@ def fetch_one(task, debug, page=1):
                     DEBUG_DIR.mkdir(exist_ok=True)
                     (DEBUG_DIR / f"{pkey}_{abs(hash(query)) % 10000}.html").write_text(r.text, encoding="utf-8")
                     setattr(fetch_one, "dumped_" + pkey, True)
-                return task, items, r.status_code, len(r.text)
+                return task, items, r.status_code, len(r.text), attempts
             last_err = r.status_code
             time.sleep(2 + attempt * 3)  # rallenta se riceve 403/429/503
         except Exception as e:  # rete, timeout
             last_err = str(e)[:80]
             time.sleep(1)
-    return task, [], last_err, 0
+    return task, [], last_err, 0, attempts
 
 
 def norm(s):
@@ -345,6 +348,17 @@ def verify_yahoo(it):
         return it, None
 
 
+def load_seen(path):
+    """Legge seen.json -> (insieme, first_run). File assente, vuoto o corrotto = prima esecuzione."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        if not isinstance(data, list):
+            raise ValueError("seen.json non è una lista")
+        return {str(x) for x in data}, False
+    except Exception:
+        return set(), True
+
+
 def row_html(r, show_found=False):
     tick = {"ok": "✔", "diff": "≠"}.get(r.get("verified"), "")
     real = (f"<br><small>Titolo reale: {esc(r['real_title'])}</small>"
@@ -352,6 +366,7 @@ def row_html(r, show_found=False):
     found = f"<td>{esc(', '.join(r['found_by']))}</td>" if show_found else ""
     return (f"<tr class='{'new' if r['new'] else ''}' data-t='{esc(norm(r['title']).lower())}'>"
             f"<td class='n'>{'NUOVO' if r['new'] else ''}</td><td>{esc(PLATFORMS[r['platform']]['label'])}</td>"
+            f"<td>{esc(r.get('group') or '—')}</td>"
             f"<td><a href='{esc(r['url'])}' target='_blank'>{esc(r['title'] or r['id'])}</a>{real}</td>"
             f"<td align='right'>{r['price_jpy'] if r['price_jpy'] else ''}</td><td align='right'>{r['eur']}</td>"
             f"<td align='center'>{tick}</td>{found}</tr>")
@@ -370,8 +385,7 @@ def main():
     groups = json.loads(WATCHLIST.read_text(encoding="utf-8"))
     for g in groups:
         compile_group(g)
-    seen = set(json.loads(SEEN.read_text(encoding="utf-8"))) if SEEN.exists() else set()
-    first_run = not SEEN.exists()
+    seen, first_run = load_seen(SEEN)
 
     tasks = [(p, g["name"], q) for g in groups for q in g["queries"] for p in plats]
     n_yahoo = sum(1 for t in tasks if t[0] == "yahoo")
@@ -383,6 +397,7 @@ def main():
 
     stats = {p: {"ok": 0, "err": 0, "items": 0, "errs": set()} for p in plats}
     results = {}  # (plat,id) -> item
+    total_requests = 0
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
         pending = {ex.submit(fetch_one, t, args.debug, 1): 1 for t in tasks}
         n = 0
@@ -391,7 +406,8 @@ def main():
             for f in done:
                 page = pending.pop(f)
                 n += 1
-                (pkey, group, query), items, status, size = f.result()
+                (pkey, group, query), items, status, size, attempts = f.result()
+                total_requests += attempts
                 st = stats[pkey]
                 if status == 200:
                     st["ok"] += 1
@@ -477,16 +493,17 @@ def main():
                             r.get("real_title", ""), r["price_jpy"] or "", r["eur"], r["url"],
                             " | ".join(r["found_by"])])
 
-    head_cols = "<tr><th>Nuovo</th><th>Sito</th><th>Titolo</th><th>Prezzo ¥</th><th>≈ €</th><th>Verif.</th></tr>"
-    h = [f"<!doctype html><html lang='it'><head><meta charset='utf-8'><title>Report {esc(now)}</title>"
+    head_cols = "<tr><th>Nuovo</th><th>Sito</th><th>Cerchio</th><th>Titolo</th><th>Prezzo ¥</th><th>≈ €</th><th>Verif.</th></tr>"
+    h = [f"<!doctype html><html lang='it'><head><meta charset='utf-8'><title>Report {VERSION} {esc(now)}</title>"
          "<style>body{font-family:Arial,sans-serif;margin:20px;max-width:1300px}"
          "details{border:1px solid #bbb;border-radius:6px;margin:6px 0}"
          "summary{cursor:pointer;padding:8px 10px;background:#eef2f9;font-weight:bold}"
          "summary small{font-weight:normal;color:#555}details.warn summary{background:#fff3cd}"
          "table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:4px 6px;font-size:13px}"
-         "th{background:#1F3864;color:#fff}.new{background:#e6ffe6}.n{color:#c00;font-weight:bold}"
+         "th{background:#1F3864;color:#fff;cursor:pointer}th.asc::after{content:' ▲'}th.desc::after{content:' ▼'}"
+         ".new{background:#e6ffe6}.n{color:#c00;font-weight:bold}"
          "button,input{padding:5px 8px;margin-right:6px}</style></head><body>"
-         f"<h2>Report {esc(now)}</h2>"
+         f"<h2>Report {VERSION} {esc(now)}</h2>"
          f"<p>{n_ok} risultati coerenti con le regole di gruppo ({n_new} nuovi"
          f"{' - prima esecuzione: tutto è nuovo' if first_run else ''}); {len(unverified)} da verificare; "
          f"{scartati} scartati dai filtri (usato, prezzo, esclusioni).</p>"
@@ -504,7 +521,7 @@ def main():
     if unverified:
         h.append(f"<details class='warn'><summary>⚠ Da verificare <small>— {len(unverified)} inserzioni il cui "
                  "titolo NON conferma nessun gruppo (marca/modello non trovati nel titolo)</small></summary>"
-                 "<table><tr><th>Nuovo</th><th>Sito</th><th>Titolo</th><th>Prezzo ¥</th><th>≈ €</th>"
+                 "<table><tr><th>Nuovo</th><th>Sito</th><th>Cerchio</th><th>Titolo</th><th>Prezzo ¥</th><th>≈ €</th>"
                  "<th>Verif.</th><th>Trovato cercando</th></tr>"
                  + "".join(row_html(r, True) for r in unverified) + "</table></details>")
     h.append("<h3>Link manuali (Mercari e storico prezzi Aucfan)</h3><ul>")
@@ -516,10 +533,22 @@ def main():
              "const v=q.value.toLowerCase();document.querySelectorAll('details').forEach(d=>{"
              "let any=false;d.querySelectorAll('tr[data-t]').forEach(r=>{const s=!v||r.dataset.t.includes(v);"
              "r.style.display=s?'':'none';if(s)any=true;});if(d.querySelector('tr[data-t]'))"
-             "{d.style.display=any?'':'none';if(v&&any)d.open=true;}});});</script></body></html>")
+             "{d.style.display=any?'':'none';if(v&&any)d.open=true;}});});"
+             "document.querySelectorAll('th').forEach(th=>th.addEventListener('click',()=>{"
+             "const tb=th.closest('table'),i=th.cellIndex,num=/^(Prezzo|≈)/.test(th.textContent),"
+             "dir=th.classList.contains('asc')?-1:1;"
+             "tb.querySelectorAll('th').forEach(x=>x.classList.remove('asc','desc'));"
+             "th.classList.add(dir>0?'asc':'desc');"
+             "const val=r=>{const t=r.cells[i].textContent.trim();return num?(t===''?null:parseFloat(t)):t.toLowerCase();};"
+             "const rows=[...tb.querySelectorAll('tr[data-t]')].map((r,k)=>[r,val(r),k]);"
+             "rows.sort((a,b)=>{const x=a[1],y=b[1];if(x===null||x===''){if(y===null||y==='')return a[2]-b[2];return 1;}"
+             "if(y===null||y==='')return -1;const c=num?x-y:x.localeCompare(y);return c?c*dir:a[2]-b[2];});"
+             "const body=rows[0]&&rows[0][0].parentNode;rows.forEach(a=>body.appendChild(a[0]));}));"
+             "</script></body></html>")
     OUT_HTML.write_text("".join(h), encoding="utf-8")
 
-    print(f"\nFatto in {time.time() - t0:.0f}s. Coerenti: {n_ok} | da verificare: {len(unverified)} | scartati: {scartati}")
+    print(f"\nRichieste effettuate: {total_requests}")
+    print(f"Fatto in {time.time() - t0:.0f}s. Coerenti: {n_ok} | da verificare: {len(unverified)} | scartati: {scartati}")
     print("Per sito (richieste ok / errori / oggetti letti):")
     for p, st in stats.items():
         flag = "" if st["items"] else "   <-- 0 RISULTATI: guarda la cartella debug/"
