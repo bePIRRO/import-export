@@ -57,7 +57,7 @@ Per-platform config lives in the `PLATFORMS` dict (search URL builder, `id_re`/`
 ## State of the code
 
 - `tracker.py` is v3. Design: `design_tracker_v3.md`, `piano_tracker_v3.md`; implementation plan: [docs/superpowers/plans/2026-12-07-tracker-v3.md](docs/superpowers/plans/2026-12-07-tracker-v3.md). `prompt_claude_code.md` is the original brief.
-- `docs/superpowers/watchlist-proposals.md` holds proposed watchlist rule changes that are NOT applied; they await user review.
+- `docs/superpowers/watchlist-proposals.md` documents the watchlist rule changes C1-C9, which are applied in `watchlist.json` (checked by `tests/test_groups_applied.py`). C10 (drop "CR 2P" shop listings) is optional and NOT applied.
 - When a site shows 0 items the script dumps one HTML sample to `debug/`; inspect that before changing parsers.
 - `calcolatore_landed_cost_cerchi_usati.xlsx` is a separate landed-cost spreadsheet; the script does not read or write it.
 

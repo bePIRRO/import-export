@@ -1,4 +1,7 @@
-# Proposte di modifica a watchlist.json (DA APPROVARE, nessuna applicata)
+# Proposte di modifica a watchlist.json (C1-C9 APPLICATE il 2026-12-07; C10 opzionale, NON applicata)
+
+> Stato: C1-C9 sono ora in `watchlist.json` (verificate da `tests/test_groups_applied.py`). Il testo sotto
+> descrive le proposte com'erano prima dell'applicazione; "nessuna applicata" nelle note e' superato.
 
 Origine: raggruppamento offline (stessa logica di `tracker.assign_group` + esclusioni) su titoli reali:
 8 ricerche Yahoo dal vivo del 2026-12-07 (100 annunci ciascuna circa), fixture e pagine salvate, CSV delle esecuzioni precedenti.
