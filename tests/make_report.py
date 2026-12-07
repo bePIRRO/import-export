@@ -35,8 +35,9 @@ def make_report(outdir, items=None, seen_text=None, monkeypatch=None, platforms=
     def fake_fetch(task, debug, page=1):
         calls.append((task, page))
         its = pages.get(page, []) if pages is not None else items
-        if status != 200:
-            return task, [], status, 0, (attempts or {}).get(page, 2)
+        st = status(task, page) if callable(status) else status
+        if st != 200:
+            return task, [], st, 0, (attempts or {}).get(page, 1)
         return task, [dict(i) for i in its], 200, 100, (attempts or {}).get(page, 1)
 
     saved = {k: getattr(tracker, k) for k in ("WATCHLIST", "SEEN", "OUT_CSV", "OUT_HTML", "DEBUG_DIR", "fetch_one")}

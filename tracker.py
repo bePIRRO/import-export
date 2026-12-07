@@ -269,9 +269,14 @@ def session():
     return _local.s
 
 
+_BLOCKED = set()  # siti che hanno risposto 429 in questa esecuzione: niente piu' richieste
+
+
 def fetch_one(task, debug, page=1):
     pkey, group, query = task
     plat = PLATFORMS[pkey]
+    if pkey in _BLOCKED:
+        return task, [], "saltata (429 su questo sito)", 0, 0
     url, params = plat["url"](query, page)
     time.sleep(random.uniform(0.2, 0.7))
     last_err = None
@@ -287,12 +292,25 @@ def fetch_one(task, debug, page=1):
                     (DEBUG_DIR / f"{pkey}_{abs(hash(query)) % 10000}.html").write_text(r.text, encoding="utf-8")
                     setattr(fetch_one, "dumped_" + pkey, True)
                 return task, items, r.status_code, len(r.text), attempts
-            last_err = r.status_code
-            time.sleep(2 + attempt * 3)  # rallenta se riceve 403/429/503
-        except Exception as e:  # rete, timeout
+            # Risposta HTTP di errore (404, 429, 5xx): NESSUN secondo tentativo, per non insistere su un sito
+            # che sta rifiutando o limitando le richieste. Su 429 il sito viene saltato per il resto del giro.
+            if r.status_code == 429:
+                _BLOCKED.add(pkey)
+            return task, [], r.status_code, 0, attempts
+        except Exception as e:  # rete, timeout: un solo nuovo tentativo
             last_err = str(e)[:80]
             time.sleep(1)
     return task, [], last_err, 0, attempts
+
+
+def print_failed(failed):
+    """Elenca le ricerche andate male (sito, stato HTTP, query, gruppo) per capire cosa non e' stato letto."""
+    if not failed:
+        return
+    print(f"\nRicerche fallite ({len(failed)}):")
+    for pkey, group, query, page, status in failed:
+        where = f", pagina {page}" if page > 1 else ""
+        print(f"  [{PLATFORMS[pkey]['label']}] {status}  {query}  (gruppo: {group}{where})")
 
 
 def norm(s):
@@ -402,6 +420,8 @@ def main():
     stats = {p: {"ok": 0, "err": 0, "items": 0, "errs": set()} for p in plats}
     results = {}  # (plat,id) -> item
     total_requests = 0
+    failed = []  # (piattaforma, gruppo, query, pagina, stato) delle richieste non andate a buon fine
+    _BLOCKED.clear()
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
         pending = {ex.submit(fetch_one, t, args.debug, 1): 1 for t in tasks}
         n = 0
@@ -422,6 +442,7 @@ def main():
                 else:
                     st["err"] += 1
                     st["errs"].add(str(status))
+                    failed.append((pkey, group, query, page, status))
                 for it in items:
                     key = (pkey, it["id"])
                     if key not in results:
@@ -440,6 +461,7 @@ def main():
         for p, st in stats.items():
             codes = ", ".join(sorted(st["errs"])) or "nessun errore"
             print(f"  {PLATFORMS[p]['label']}: {st['ok']} ok / {st['err']} errori ({codes})")
+        print_failed(failed)
         print("Riprova piu' tardi con meno richieste in parallelo (--workers 2).")
         sys.exit(1)
 
@@ -571,6 +593,7 @@ def main():
         flag = "" if st["items"] else "   <-- 0 RISULTATI: guarda la cartella debug/"
         print(f"  {PLATFORMS[p]['label']:16} {st['ok']:4} / {st['err']:4} / {st['items']:6}"
               f"  {('errori: ' + ','.join(sorted(st['errs']))) if st['errs'] else ''}{flag}")
+    print_failed(failed)
     news = [r for n_ in order for r in grouped[n_] if r["new"]][:25]
     if news:
         print("\nPrime novità coerenti:")

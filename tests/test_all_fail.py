@@ -25,6 +25,18 @@ def test_total_failure_keeps_previous_outputs(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "500" in out
     assert "non sovrascritti" in out.lower()
+    assert "Ricerche fallite" in out
+    assert "WORK EMOTION CR" in out
+
+
+def test_partial_failure_lists_failed_queries(tmp_path, capsys):
+    # PayPay risponde 404, Rakuma 200: il report viene scritto, ma la ricerca fallita e' elencata
+    make_report(tmp_path, platforms="paypay,rakuma", status=lambda task, page: 404 if task[0] == "paypay" else 200)
+    out = capsys.readouterr().out
+    assert "Ricerche fallite" in out
+    failed = out.split("Ricerche fallite", 1)[1]
+    assert "404" in failed and "WORK EMOTION CR" in failed
+    assert (tmp_path / "report.html").exists()
 
 
 def test_success_still_writes_outputs(tmp_path):
