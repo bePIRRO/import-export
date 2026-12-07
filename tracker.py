@@ -201,17 +201,25 @@ def price_near(a):
 
 def parse_anchors(soup, plat):
     items = {}
+    from_text = set()
     for a in soup.find_all("a", href=True):
         m = plat["id_re"].search(a["href"])
         if not m:
             continue
         iid = m.group(1)
-        title = (a.get_text(" ", strip=True) or a.get("title") or a.get("aria-label")
+        text = a.get_text(" ", strip=True)
+        title = (text or a.get("title") or a.get("aria-label")
                  or (a.find("img") or {}).get("alt") or "")
         if iid in items:
-            if len(title) > len(items[iid]["title"]):
+            # il testo visibile batte gli attributi (Rakuma: title="...の商品詳細ページへのリンク")
+            was_text = iid in from_text
+            if (bool(text), len(title)) > (was_text, len(items[iid]["title"])):
                 items[iid]["title"] = title
+                if text:
+                    from_text.add(iid)
             continue
+        if text:
+            from_text.add(iid)
         items[iid] = {"id": iid, "title": title, "price_jpy": price_near(a),
                       "url": plat["item_url"].format(id=iid)}
     return [i for i in items.values()]
