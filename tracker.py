@@ -33,7 +33,7 @@ import sys
 import threading
 import unicodedata
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
@@ -68,18 +68,41 @@ DEFAULT_EXCLUDE = [
     r"ミニカー", r"ラジコン", r"おもちゃ", r"プラモ", r"ステッカー", r"1本のみ", r"1本単品", r"単品",
 ]
 
+# Yahoo Auctions: valori verificati dal vivo il 2026-12-07 (query "ホイール").
+YAHOO_PAGE_SIZE = 100  # verificato: n=100 restituisce 100 annunci per pagina
+REQUEST_WARN = 800     # avviso se la stima delle richieste supera questa soglia
+# Ordine: s1=new&o1=d verificato, startTime decrescente (piu' recenti per primi).
+# Pagina 2: b=101 verificato, 100 annunci, 0 in comune con la pagina 1.
+# Categoria ホイール (auccat=2084005140): il filtro si applica (tutti i risultati sono nella
+# categoria), ma con una query senza risultati ("りんご") Yahoo ignora la query e restituisce
+# TUTTE le ruote (29084 annunci, non ~0). Quindi NON incluso in build_yahoo_params.
+YAHOO_CATEGORY = "2084005140"
+
+
+def build_yahoo_params(query, page=1):
+    params = {"p": query, "s1": "new", "o1": "d", "n": YAHOO_PAGE_SIZE}
+    if page > 1:
+        params["b"] = 1 + YAHOO_PAGE_SIZE * (page - 1)
+    return params
+
+
+def needs_next_page(items, page, max_pages=2):
+    """True solo se la pagina e' piena (probabile che ce ne siano altre) e non si e' al limite."""
+    return len(items) >= YAHOO_PAGE_SIZE and page < max_pages
+
+
 # --- piattaforme --------------------------------------------------------------
 PLATFORMS = {
     "yahoo": {
         "label": "Yahoo Auctions",
-        "url": lambda q: ("https://auctions.yahoo.co.jp/search/search", {"p": q, "s1": "new", "o1": "d", "n": 100}),
+        "url": lambda q, page=1: ("https://auctions.yahoo.co.jp/search/search", build_yahoo_params(q, page)),
         "id_re": re.compile(r"/auction/([a-z]?\d{8,})"),
         "id_ok": re.compile(r"^[a-z]?\d{8,}$"),
         "item_url": "https://auctions.yahoo.co.jp/jp/auction/{id}",
     },
     "paypay": {
         "label": "PayPayフリマ",
-        "url": lambda q: ("https://paypayfleamarket.yahoo.co.jp/search/" + quote(q, safe=""),
+        "url": lambda q, page=1: ("https://paypayfleamarket.yahoo.co.jp/search/" + quote(q, safe=""),
                           {"sort": "openTime", "order": "DESC"}),
         "id_re": re.compile(r"/item/(z\d+)"),
         "id_ok": re.compile(r"^z\d+$"),
@@ -87,14 +110,14 @@ PLATFORMS = {
     },
     "rakuma": {
         "label": "Rakuma",
-        "url": lambda q: ("https://fril.jp/s", {"query": q, "sort": "created_at", "order": "desc"}),
+        "url": lambda q, page=1: ("https://fril.jp/s", {"query": q, "sort": "created_at", "order": "desc"}),
         "id_re": re.compile(r"fril\.jp/([0-9a-f]{16,})"),
         "id_ok": re.compile(r"^[0-9a-f]{16,}$"),
         "item_url": "https://item.fril.jp/{id}",
     },
     "jmty": {
         "label": "ジモティー",
-        "url": lambda q: ("https://jmty.jp/all/sale", {"keyword": q}),
+        "url": lambda q, page=1: ("https://jmty.jp/all/sale", {"keyword": q}),
         "id_re": re.compile(r"(/[a-z0-9\-]+/sale-[a-z]+/article-[a-z0-9]+)"),
         "id_ok": re.compile(r"article-"),
         "item_url": "https://jmty.jp{id}",
@@ -233,10 +256,10 @@ def session():
     return _local.s
 
 
-def fetch_one(task, debug):
+def fetch_one(task, debug, page=1):
     pkey, group, query = task
     plat = PLATFORMS[pkey]
-    url, params = plat["url"](query)
+    url, params = plat["url"](query, page)
     time.sleep(random.uniform(0.2, 0.7))
     last_err = None
     for attempt in range(2):
@@ -343,31 +366,43 @@ def main():
     first_run = not SEEN.exists()
 
     tasks = [(p, g["name"], q) for g in groups for q in g["queries"] for p in plats]
+    n_yahoo = sum(1 for t in tasks if t[0] == "yahoo")
     print(f"{len(groups)} gruppi, {len(tasks)} richieste su {', '.join(plats)} ({args.workers} in parallelo)...")
+    print(f"Stima richieste: {len(tasks)} (fino a {len(tasks) + n_yahoo} se ogni ricerca Yahoo ha una pagina 2)")
+    if len(tasks) + n_yahoo > REQUEST_WARN:
+        print(f"ATTENZIONE: oltre {REQUEST_WARN} richieste, rischio di blocco da parte dei siti.")
     t0 = time.time()
 
     stats = {p: {"ok": 0, "err": 0, "items": 0, "errs": set()} for p in plats}
     results = {}  # (plat,id) -> item
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
-        futs = [ex.submit(fetch_one, t, args.debug) for t in tasks]
-        for n, f in enumerate(as_completed(futs), 1):
-            (pkey, group, query), items, status, size = f.result()
-            st = stats[pkey]
-            if status == 200:
-                st["ok"] += 1
-                st["items"] += len(items)
-            else:
-                st["err"] += 1
-                st["errs"].add(str(status))
-            for it in items:
-                key = (pkey, it["id"])
-                if key not in results:
-                    it.update(platform=pkey, found_by=[], query=query)
-                    results[key] = it
-                if group not in results[key]["found_by"]:
-                    results[key]["found_by"].append(group)
-            if n % 40 == 0:
-                print(f"  ...{n}/{len(tasks)}")
+        pending = {ex.submit(fetch_one, t, args.debug, 1): 1 for t in tasks}
+        n = 0
+        while pending:
+            done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for f in done:
+                page = pending.pop(f)
+                n += 1
+                (pkey, group, query), items, status, size = f.result()
+                st = stats[pkey]
+                if status == 200:
+                    st["ok"] += 1
+                    st["items"] += len(items)
+                    # pagina 2 solo per Yahoo e solo se la pagina 1 era piena
+                    if pkey == "yahoo" and needs_next_page(items, page):
+                        pending[ex.submit(fetch_one, (pkey, group, query), args.debug, page + 1)] = page + 1
+                else:
+                    st["err"] += 1
+                    st["errs"].add(str(status))
+                for it in items:
+                    key = (pkey, it["id"])
+                    if key not in results:
+                        it.update(platform=pkey, found_by=[], query=query)
+                        results[key] = it
+                    if group not in results[key]["found_by"]:
+                        results[key]["found_by"].append(group)
+                if n % 40 == 0:
+                    print(f"  ...{n}")
 
     gmeta = {g["name"]: g for g in groups}
     items = list(results.values())
