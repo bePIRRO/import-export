@@ -127,7 +127,7 @@ def test_yahoo_no_page2_when_page1_short(tmp_path):
 
 def test_group_name_in_data_t():
     row = tracker.row_html(item(group="Work Emotion CR", title="Foo"))
-    assert "data-t='foo work emotion cr'" in row
+    assert "data-t='foo work emotion cr" in row  # norm() may append the katakana/latin twin of known brands
 
 
 def test_seen_not_written_if_csv_fails(tmp_path, monkeypatch):

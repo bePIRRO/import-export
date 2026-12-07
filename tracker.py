@@ -313,9 +313,41 @@ def print_failed(failed):
         print(f"  [{PLATFORMS[pkey]['label']}] {status}  {query}  (gruppo: {group}{where})")
 
 
+# Marchi e modelli noti: (katakana, forma latina). norm() aggiunge in coda al titolo la forma che manca, cosi' una
+# regola scritta in latino (BBS) trova anche i titoli in katakana (ビービーエス) e viceversa.
+BRAND_PAIRS = [
+    ("ビービーエス", "BBS"), ("ワーク", "WORK"), ("レイズ", "RAYS"), ("ボルクレーシング", "VOLK RACING"),
+    ("エンケイ", "ENKEI"), ("ウェッズスポーツ", "WEDSSPORT"), ("ウェッズ", "WEDS"), ("アドバン", "ADVAN"),
+    ("ニスモ", "NISMO"), ("エスエスアール", "SSR"), ("ホットスタッフ", "HOT STUFF"), ("プロドライブ", "PRODRIVE"),
+    ("ロデオドライブ", "RODEO DRIVE"), ("スプーン", "SPOON"), ("ティーダブリューエス", "TWS"),
+    ("グラムライツ", "GRAM LIGHTS"), ("エモーション", "EMOTION"), ("グノーシス", "GNOSIS"),
+    ("ユーロライン", "EUROLINE"), ("マイスター", "MEISTER"), ("クレンツェ", "KRANZE"), ("ホムラ", "HOMURA"),
+    ("ヴェルサス", "VERSUS"), ("ジースト", "ZEAST"), ("シュヴァート", "SCHWERT"), ("レザックス", "REZAX"),
+    ("エクイップ", "EQUIP"), ("レーシングハート", "RACING HART"), ("ソニック", "SONIC"),
+    ("プロフェッサー", "PROFESSOR"), ("フォーミュラ", "FORMULA"), ("レボリューション", "REVOLUTION"),
+    ("チームデイトナ", "TEAM DAYTONA"), ("アドバンティ", "ADVANTI"),
+]
+_KATA = "゠-ヿ"
+_BRAND_RX = [
+    (k, l,
+     re.compile(f"(?<![{_KATA}]){re.escape(k)}(?![{_KATA}])"),
+     re.compile(r"(?<![A-Za-z])" + r"\s*".join(re.escape(w) for w in l.split()) + r"(?![A-Za-z])", re.I))
+    for k, l in BRAND_PAIRS
+]
+
+
 def norm(s):
     s = unicodedata.normalize("NFKC", s or "")
-    return re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"\s+", " ", s).strip()
+    extra = []
+    for k, l, krx, lrx in _BRAND_RX:
+        has_k = k in s and krx.search(s)
+        has_l = lrx.search(s)
+        if has_k and not has_l:
+            extra.append(l)
+        elif has_l and not has_k:
+            extra.append(k)
+    return f"{s} {' '.join(extra)}" if extra else s
 
 
 def compile_group(g):
