@@ -50,7 +50,7 @@ Per-platform config lives in the `PLATFORMS` dict (search URL builder, `id_re`/`
 
 - Used only: titles with 新品 or 未使用 are rejected, but 新品同様 and 未使用に近い must stay (the negative lookaheads in `DEFAULT_EXCLUDE`).
 - Report columns are fixed: Nuovo | Sito | Cerchio | Titolo | Prezzo ¥ | ≈ € | Verif. ("Da verificare" adds "Trovato cercando"). Cerchio is HTML-only; the CSV keeps its own `gruppo` column. The report shows version v3. Ask before changing columns, design, or group structure.
-- Request volume: a full run is about 628 requests worst case (157 queries x 3 platforms, plus ~1 Yahoo page 2 per broad query); the script warns above 800. Do not raise it, do not shorten the pauses, and do not run repeated full scans while testing (use `--platforms yahoo` and a few queries). Do not work around blocks or CAPTCHAs; if a site is not readable with a simple script, say so and propose removing it.
+- Request volume: a full run is about 628 requests in the worst case without retries and without `--verify` (157 queries x 3 platforms, plus 1 Yahoo page 2 per Yahoo query); retries can double it and `--verify` adds up to 150; the script warns above 800. Do not raise it, do not shorten the pauses, and do not run repeated full scans while testing (use `--platforms yahoo` and a few queries). Do not work around blocks or CAPTCHAs; if a site is not readable with a simple script, say so and propose removing it.
 - `JPY_EUR` is a hard-coded rate near the top of `tracker.py`; it is updated by hand.
 - Known false positive to guard against: Yahoo auction `s1222537270` is a 14-inch SSR Star Formula and must not land under BBS.
 
@@ -63,7 +63,7 @@ Per-platform config lives in the `PLATFORMS` dict (search URL builder, `id_re`/`
 
 ## Verified live
 
-- Yahoo: listings come from `__NEXT_DATA__` JSON (`props.pageProps.initialState.search.items.listing.items[]`). `s1=new&o1=d` sorts newest first. `n=100` gives 100 items per page. `b=101` gives a different page 2 (0 overlap). Page 2 fires for most broad queries (~+1 request per Yahoo query).
+- Yahoo: listings come from `__NEXT_DATA__` JSON (`props.pageProps.initialState.search.items.listing.items[]`). `s1=new&o1=d` sorts newest first. `n=100` gives 100 items per page. `b=101` gives a different page 2 (0 overlap). Page 2 fires whenever page 1 returns 100 items (2 of 2 live test queries did).
 - Yahoo category filter `auccat` is deliberately NOT sent: Yahoo drops the query on zero hits, which would flood "Da verificare". The `YAHOO_CATEGORY` constant documents this.
 - PayPay: SSR Next.js, `__NEXT_DATA__` at `searchState.search.result.items`. Only `z`-prefixed ids are kept (`n`-prefixed shop items are new goods).
 - Rakuma: item-box markup, titles from the visible anchor text.

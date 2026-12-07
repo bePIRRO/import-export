@@ -18,8 +18,11 @@ DEFAULT_ITEMS = [
 ]
 
 
-def make_report(outdir, items=None, seen_text=None, monkeypatch=None):
-    """Esegue tracker.main() con percorsi e rete finti. Ritorna (output_dir, calls)."""
+def make_report(outdir, items=None, seen_text=None, monkeypatch=None, platforms="paypay", pages=None, attempts=None):
+    """Esegue tracker.main() con percorsi e rete finti. Ritorna (output_dir, calls).
+
+    pages: {numero_pagina: lista_oggetti} per simulare piu' pagine (default: `items` su ogni pagina).
+    attempts: {numero_pagina: tentativi} da riportare per quella pagina (default 1)."""
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     (outdir / "watchlist.json").write_text(json.dumps([GROUP]), encoding="utf-8")
@@ -30,7 +33,8 @@ def make_report(outdir, items=None, seen_text=None, monkeypatch=None):
 
     def fake_fetch(task, debug, page=1):
         calls.append((task, page))
-        return task, [dict(i) for i in items], 200, 100, 1
+        its = pages.get(page, []) if pages is not None else items
+        return task, [dict(i) for i in its], 200, 100, (attempts or {}).get(page, 1)
 
     saved = {k: getattr(tracker, k) for k in ("WATCHLIST", "SEEN", "OUT_CSV", "OUT_HTML", "DEBUG_DIR", "fetch_one")}
     saved_argv = sys.argv
@@ -41,7 +45,7 @@ def make_report(outdir, items=None, seen_text=None, monkeypatch=None):
         tracker.OUT_HTML = outdir / "report.html"
         tracker.DEBUG_DIR = outdir / "debug"
         tracker.fetch_one = fake_fetch
-        sys.argv = ["tracker.py", "--platforms", "paypay", "--workers", "1"]
+        sys.argv = ["tracker.py", "--platforms", platforms, "--workers", "1"]
         tracker.main()
     finally:
         sys.argv = saved_argv

@@ -37,4 +37,11 @@ assert.strictEqual(rows.length - visible.length, 3);
 // ordinamento testuale su Titolo con filtro attivo: righe nascoste restano nascoste
 click([...table.querySelectorAll("th")].find((x) => x.textContent === "Titolo"));
 assert.strictEqual([...table.querySelectorAll("tr[data-t]")].filter((r) => r.style.display !== "none").length, 1);
+
+// il filtro trova anche il nome del Cerchio
+q.value = "work emotion";
+q.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+assert.strictEqual([...table.querySelectorAll("tr[data-t]")].filter((r) => r.style.display !== "none").length, 4);
+
+fs.rmSync(tmp, { recursive: true, force: true });
 console.log("sort_filter OK");

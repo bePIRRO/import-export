@@ -364,7 +364,7 @@ def row_html(r, show_found=False):
     real = (f"<br><small>Titolo reale: {esc(r['real_title'])}</small>"
             if r.get("real_title") and r.get("verified") == "diff" else "")
     found = f"<td>{esc(', '.join(r['found_by']))}</td>" if show_found else ""
-    return (f"<tr class='{'new' if r['new'] else ''}' data-t='{esc(norm(r['title']).lower())}'>"
+    return (f"<tr class='{'new' if r['new'] else ''}' data-t='{esc((norm(r['title']) + ' ' + norm(r.get('group') or '')).lower().strip())}'>"
             f"<td class='n'>{'NUOVO' if r['new'] else ''}</td><td>{esc(PLATFORMS[r['platform']]['label'])}</td>"
             f"<td>{esc(r.get('group') or '—')}</td>"
             f"<td><a href='{esc(r['url'])}' target='_blank'>{esc(r['title'] or r['id'])}</a>{real}</td>"
@@ -439,6 +439,7 @@ def main():
     if args.verify:
         todo = [i for i in items if i["platform"] == "yahoo" and i["new"]][: args.verify_max]
         print(f"Verifica del titolo reale su {len(todo)} aste nuove...")
+        total_requests += len(todo)
         with ThreadPoolExecutor(max_workers=args.workers) as ex:
             for it, real in ex.map(verify_yahoo, todo):
                 if real:
@@ -469,7 +470,6 @@ def main():
         it["group"] = g["name"]
         it["eur"] = round(it["price_jpy"] * JPY_EUR) if it["price_jpy"] else ""
         grouped.setdefault(g["name"], []).append(it)
-    SEEN.write_text(json.dumps(sorted(set(seen) | {f"{k[0]}:{k[1]}" for k in results})), encoding="utf-8")
 
     key = lambda r: (not r["new"], r["price_jpy"] or 10**12)
     for lst in grouped.values():
@@ -546,6 +546,8 @@ def main():
              "const body=rows[0]&&rows[0][0].parentNode;rows.forEach(a=>body.appendChild(a[0]));}));"
              "</script></body></html>")
     OUT_HTML.write_text("".join(h), encoding="utf-8")
+    # seen.json per ultimo: se CSV/HTML falliscono (es. CSV aperto in Excel) le novità restano NUOVE
+    SEEN.write_text(json.dumps(sorted(set(seen) | {f"{k[0]}:{k[1]}" for k in results})), encoding="utf-8")
 
     print(f"\nRichieste effettuate: {total_requests}")
     print(f"Fatto in {time.time() - t0:.0f}s. Coerenti: {n_ok} | da verificare: {len(unverified)} | scartati: {scartati}")
