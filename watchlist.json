@@ -1,0 +1,904 @@
+[
+ {
+  "name": "Work Emotion CR Kiwami",
+  "queries": [
+   "WORK EMOTION CR kiwami",
+   "ワーク エモーション CR 極"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "EMOTION|エモーション"
+  ],
+  "any": [
+   "KIWAMI|極|キワミ"
+  ]
+ },
+ {
+  "name": "Work Emotion CR",
+  "queries": [
+   "WORK EMOTION CR",
+   "ワーク エモーションCR",
+   "ワーク エモーション CR 2P"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "EMOTION|エモーション"
+  ],
+  "any": [
+   "(?<![A-Za-z])CR(?![A-Za-z])"
+  ]
+ },
+ {
+  "name": "Work Emotion ZR10",
+  "queries": [
+   "WORK EMOTION ZR10",
+   "ワーク エモーション ZR10"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "EMOTION|エモーション"
+  ],
+  "any": [
+   "ZR\\s*-?10"
+  ]
+ },
+ {
+  "name": "Work Emotion ZR7",
+  "queries": [
+   "WORK EMOTION ZR7",
+   "ワーク エモーション ZR7"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "EMOTION|エモーション"
+  ],
+  "any": [
+   "ZR\\s*-?7(?!\\d)"
+  ]
+ },
+ {
+  "name": "Work Emotion T7R",
+  "queries": [
+   "WORK EMOTION T7R",
+   "ワーク エモーション T7R"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "EMOTION|エモーション"
+  ],
+  "any": [
+   "T\\s*-?7R"
+  ]
+ },
+ {
+  "name": "Work Emotion T5R",
+  "queries": [
+   "WORK EMOTION T5R",
+   "ワーク エモーション T5R"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "EMOTION|エモーション"
+  ],
+  "any": [
+   "T\\s*-?5R"
+  ]
+ },
+ {
+  "name": "Work Emotion D9R",
+  "queries": [
+   "WORK EMOTION D9R",
+   "ワーク エモーション D9R"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "EMOTION|エモーション"
+  ],
+  "any": [
+   "D\\s*-?9R"
+  ]
+ },
+ {
+  "name": "Work Emotion M8R",
+  "queries": [
+   "WORK EMOTION M8R",
+   "ワーク エモーション M8R"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "EMOTION|エモーション"
+  ],
+  "any": [
+   "M\\s*-?8R"
+  ]
+ },
+ {
+  "name": "Work Emotion 11R / RS11",
+  "queries": [
+   "WORK EMOTION 11R",
+   "ワーク エモーション 11R",
+   "WORK EMOTION RS11"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "EMOTION|エモーション"
+  ],
+  "any": [
+   "(?<!\\d)11R|RS\\s*-?11"
+  ]
+ },
+ {
+  "name": "Work Meister S1",
+  "queries": [
+   "WORK MEISTER S1",
+   "ワーク マイスター S1"
+  ],
+  "max_price_jpy": 350000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "MEISTER|マイスター"
+  ],
+  "any": [
+   "S\\s*-?1(?!\\d)"
+  ]
+ },
+ {
+  "name": "Work Meister L1 / M1",
+  "queries": [
+   "WORK MEISTER L1",
+   "ワーク マイスター L1",
+   "ワーク マイスター M1"
+  ],
+  "max_price_jpy": 350000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "MEISTER|マイスター"
+  ],
+  "any": [
+   "[LM]\\s*-?1(?!\\d)"
+  ]
+ },
+ {
+  "name": "Work VS-XX",
+  "queries": [
+   "WORK VS-XX",
+   "ワーク VS-XX"
+  ],
+  "max_price_jpy": 350000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク"
+  ],
+  "any": [
+   "VS\\s*-?XX"
+  ]
+ },
+ {
+  "name": "Work VS-KF / VS-XV",
+  "queries": [
+   "WORK VS-KF",
+   "ワーク VS-KF",
+   "ワーク VS-XV"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク"
+  ],
+  "any": [
+   "VS\\s*-?(KF|XV)"
+  ]
+ },
+ {
+  "name": "Work Equip",
+  "queries": [
+   "WORK EQUIP",
+   "ワーク エクイップ"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク"
+  ],
+  "any": [
+   "EQUIP|エクイップ"
+  ]
+ },
+ {
+  "name": "Work Gnosis",
+  "queries": [
+   "WORK GNOSIS",
+   "ワーク グノーシス"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク"
+  ],
+  "any": [
+   "GNOSIS|グノーシス"
+  ]
+ },
+ {
+  "name": "Work Zeast",
+  "queries": [
+   "WORK ZEAST",
+   "ワーク ジースト"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク"
+  ],
+  "any": [
+   "ZEAST|ジースト|ゼスト"
+  ]
+ },
+ {
+  "name": "Work Schwert",
+  "queries": [
+   "WORK SCHWERT",
+   "ワーク シュヴァート"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク"
+  ],
+  "any": [
+   "SCHWERT|シュヴァート|シュバート"
+  ]
+ },
+ {
+  "name": "Work Euroline",
+  "queries": [
+   "WORK EUROLINE",
+   "ワーク ユーロライン"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク"
+  ],
+  "any": [
+   "EUROLINE|ユーロライン"
+  ]
+ },
+ {
+  "name": "Work Ridge / Rezax (当時物)",
+  "queries": [
+   "ワーク リッジ",
+   "ワーク レザックス 当時物"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク"
+  ],
+  "any": [
+   "RIDGE|リッジ|REZAX|レザックス"
+  ]
+ },
+ {
+  "name": "Work generico",
+  "queries": [
+   "ワーク ホイール 当時物",
+   "WORK ホイール 4本 深リム"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])WORK(?![A-Za-z])|ワーク",
+   "ホイール|ホイル|WHEEL|インチ|[0-9]J"
+  ],
+  "any": []
+ },
+ {
+  "name": "BBS RS-GT",
+  "queries": [
+   "BBS RS-GT",
+   "ビービーエス RS-GT"
+  ],
+  "max_price_jpy": 350000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス"
+  ],
+  "any": [
+   "RS\\s*-?GT"
+  ]
+ },
+ {
+  "name": "BBS RG-R",
+  "queries": [
+   "BBS RG-R",
+   "ビービーエス RG-R"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス"
+  ],
+  "any": [
+   "RG\\s*-?R(?![A-Za-z])"
+  ]
+ },
+ {
+  "name": "BBS RE-L2",
+  "queries": [
+   "BBS RE-L2",
+   "ビービーエス RE-L2"
+  ],
+  "max_price_jpy": 400000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス"
+  ],
+  "any": [
+   "RE\\s*-?L\\s*2"
+  ]
+ },
+ {
+  "name": "BBS RE-V",
+  "queries": [
+   "BBS RE-V",
+   "ビービーエス RE-V"
+  ],
+  "max_price_jpy": 400000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス"
+  ],
+  "any": [
+   "RE\\s*-?V(?![A-Za-z])"
+  ]
+ },
+ {
+  "name": "BBS LM",
+  "queries": [
+   "BBS LM 鍛造",
+   "ビービーエス LM"
+  ],
+  "max_price_jpy": 450000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス"
+  ],
+  "any": [
+   "(?<![A-Za-z])LM(?![A-Za-z])"
+  ]
+ },
+ {
+  "name": "BBS RS-N",
+  "queries": [
+   "BBS RS-N",
+   "ビービーエス RS-N"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス"
+  ],
+  "any": [
+   "RS\\s*-?N(?![A-Za-z])"
+  ]
+ },
+ {
+  "name": "BBS RZ",
+  "queries": [
+   "BBS RZ ホイール",
+   "ビービーエス RZ"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス"
+  ],
+  "any": [
+   "(?<![A-Za-z])RZ(?![A-Za-z])"
+  ]
+ },
+ {
+  "name": "BBS RS / RG メッシュ 当時物",
+  "queries": [
+   "BBS RS 当時物 メッシュ",
+   "BBS RG 当時物 メッシュ",
+   "ビービーエス メッシュ 旧車"
+  ],
+  "max_price_jpy": 350000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス"
+  ],
+  "any": [
+   "(?<![A-Za-z])R[SG](?![A-Za-z])",
+   "メッシュ|MESH"
+  ]
+ },
+ {
+  "name": "BBS RI-A / RI-D",
+  "queries": [
+   "BBS RI-A",
+   "BBS RI-D"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス"
+  ],
+  "any": [
+   "RI\\s*-?[AD](?![A-Za-z])"
+  ]
+ },
+ {
+  "name": "BBS generico 鍛造",
+  "queries": [
+   "BBS 鍛造 ホイール 4本",
+   "BBS JAPAN 鍛造 17インチ",
+   "BBS JAPAN 鍛造 18インチ"
+  ],
+  "max_price_jpy": 400000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス",
+   "ホイール|ホイル|WHEEL|インチ|[0-9]J"
+  ],
+  "any": []
+ },
+ {
+  "name": "Volk Racing TE37",
+  "queries": [
+   "VOLK RACING TE37",
+   "ボルクレーシング TE37",
+   "レイズ TE37"
+  ],
+  "max_price_jpy": 450000,
+  "must": [
+   "(?<![A-Za-z])RAYS(?![A-Za-z])|(?<![A-Za-z])VOLK(?![A-Za-z])|レイズ|ボルク|グラムライツ|ホムラ|ヴェルサス|チームデイトナ",
+   "TE\\s*-?37"
+  ],
+  "any": []
+ },
+ {
+  "name": "Volk Racing TE37 SL / Ultra / Saga",
+  "queries": [
+   "VOLK RACING TE37 SL",
+   "TE37 ULTRA",
+   "TE37 SAGA",
+   "ボルクレーシング TE37 ソニック"
+  ],
+  "max_price_jpy": 500000,
+  "must": [
+   "(?<![A-Za-z])RAYS(?![A-Za-z])|(?<![A-Za-z])VOLK(?![A-Za-z])|レイズ|ボルク|グラムライツ|ホムラ|ヴェルサス|チームデイトナ",
+   "TE\\s*-?37"
+  ],
+  "any": [
+   "(?<![A-Za-z])SL(?![A-Za-z])",
+   "ULTRA|SAGA|ソニック|SONIC"
+  ]
+ },
+ {
+  "name": "Volk Racing CE28N / CE28SL",
+  "queries": [
+   "VOLK RACING CE28N",
+   "ボルクレーシング CE28N",
+   "VOLK RACING CE28SL"
+  ],
+  "max_price_jpy": 400000,
+  "must": [
+   "(?<![A-Za-z])RAYS(?![A-Za-z])|(?<![A-Za-z])VOLK(?![A-Za-z])|レイズ|ボルク|グラムライツ|ホムラ|ヴェルサス|チームデイトナ",
+   "CE\\s*-?28"
+  ],
+  "any": []
+ },
+ {
+  "name": "Volk Racing G25 / G16",
+  "queries": [
+   "VOLK RACING G25",
+   "ボルクレーシング G25",
+   "VOLK RACING G16"
+  ],
+  "max_price_jpy": 350000,
+  "must": [
+   "(?<![A-Za-z])RAYS(?![A-Za-z])|(?<![A-Za-z])VOLK(?![A-Za-z])|レイズ|ボルク|グラムライツ|ホムラ|ヴェルサス|チームデイトナ"
+  ],
+  "any": [
+   "(?<![A-Za-z])G\\s*-?(25|16)(?!\\d)"
+  ]
+ },
+ {
+  "name": "Volk Racing ZE40 / ZE40 SL",
+  "queries": [
+   "VOLK RACING ZE40",
+   "ボルクレーシング ZE40"
+  ],
+  "max_price_jpy": 400000,
+  "must": [
+   "(?<![A-Za-z])RAYS(?![A-Za-z])|(?<![A-Za-z])VOLK(?![A-Za-z])|レイズ|ボルク|グラムライツ|ホムラ|ヴェルサス|チームデイトナ",
+   "ZE\\s*-?40"
+  ],
+  "any": []
+ },
+ {
+  "name": "Volk Racing RE30 / NE24 / SE37K",
+  "queries": [
+   "VOLK RACING RE30",
+   "VOLK RACING NE24",
+   "VOLK RACING SE37K"
+  ],
+  "max_price_jpy": 400000,
+  "must": [
+   "(?<![A-Za-z])RAYS(?![A-Za-z])|(?<![A-Za-z])VOLK(?![A-Za-z])|レイズ|ボルク|グラムライツ|ホムラ|ヴェルサス|チームデイトナ"
+  ],
+  "any": [
+   "RE\\s*-?30|NE\\s*-?24|SE\\s*-?37"
+  ]
+ },
+ {
+  "name": "Volk Racing 57DR / 57CR / 57XTREME",
+  "queries": [
+   "VOLK RACING 57DR",
+   "ボルクレーシング 57DR",
+   "VOLK RACING 57CR"
+  ],
+  "max_price_jpy": 400000,
+  "must": [
+   "(?<![A-Za-z])RAYS(?![A-Za-z])|(?<![A-Za-z])VOLK(?![A-Za-z])|レイズ|ボルク|グラムライツ|ホムラ|ヴェルサス|チームデイトナ",
+   "57\\s*(DR|CR|XTREME|エクストリーム)"
+  ],
+  "any": []
+ },
+ {
+  "name": "Rays Gram Lights 57",
+  "queries": [
+   "RAYS GRAM LIGHTS 57",
+   "レイズ グラムライツ 57",
+   "グラムライツ 57"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "GRAM\\s*LIGHTS|グラムライツ"
+  ],
+  "any": []
+ },
+ {
+  "name": "Rays Homura",
+  "queries": [
+   "RAYS HOMURA",
+   "レイズ ホムラ"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "HOMURA|ホムラ"
+  ],
+  "any": []
+ },
+ {
+  "name": "Rays Versus / Team Daytona",
+  "queries": [
+   "RAYS VERSUS",
+   "レイズ ヴェルサス",
+   "レイズ チームデイトナ"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])RAYS(?![A-Za-z])|(?<![A-Za-z])VOLK(?![A-Za-z])|レイズ|ボルク|グラムライツ|ホムラ|ヴェルサス|チームデイトナ"
+  ],
+  "any": [
+   "VERSUS|ヴェルサス|DAYTONA|デイトナ"
+  ]
+ },
+ {
+  "name": "Rays generico 当時物",
+  "queries": [
+   "レイズ ホイール 当時物",
+   "RAYS 鍛造 ホイール 4本",
+   "ボルクレーシング 4本"
+  ],
+  "max_price_jpy": 450000,
+  "must": [
+   "(?<![A-Za-z])RAYS(?![A-Za-z])|(?<![A-Za-z])VOLK(?![A-Za-z])|レイズ|ボルク|グラムライツ|ホムラ|ヴェルサス|チームデイトナ"
+  ],
+  "any": []
+ },
+ {
+  "name": "Enkei RPF1",
+  "queries": [
+   "ENKEI RPF1",
+   "エンケイ RPF1"
+  ],
+  "max_price_jpy": 150000,
+  "must": [
+   "(?<![A-Za-z])ENKEI(?![A-Za-z])|エンケイ",
+   "RPF\\s*-?1"
+  ],
+  "any": []
+ },
+ {
+  "name": "Enkei PF01 / NT03 / 92",
+  "queries": [
+   "ENKEI PF01",
+   "ENKEI NT03",
+   "エンケイ NT03",
+   "ENKEI 92"
+  ],
+  "max_price_jpy": 150000,
+  "must": [
+   "(?<![A-Za-z])ENKEI(?![A-Za-z])|エンケイ"
+  ],
+  "any": [
+   "PF\\s*-?01|NT\\s*-?03|(?<!\\d)92(?!\\d)"
+  ]
+ },
+ {
+  "name": "Enkei Racing Revolution",
+  "queries": [
+   "ENKEI Racing Revolution RS05RR",
+   "エンケイ レーシング レボリューション"
+  ],
+  "max_price_jpy": 200000,
+  "must": [
+   "(?<![A-Za-z])ENKEI(?![A-Za-z])|エンケイ"
+  ],
+  "any": [
+   "RS\\s*-?05|REVOLUTION|レボリューション"
+  ]
+ },
+ {
+  "name": "SSR Professor SP1",
+  "queries": [
+   "SSR PROFESSOR SP1",
+   "SSR プロフェッサー SP1",
+   "エスエスアール SP1"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "(?<![A-Za-z])SSR(?![A-Za-z])|エスエスアール"
+  ],
+  "any": [
+   "SP\\s*-?1(?!\\d)"
+  ]
+ },
+ {
+  "name": "SSR Professor SP4 / MS1 / MS3",
+  "queries": [
+   "SSR PROFESSOR SP4",
+   "SSR プロフェッサー MS1",
+   "SSR プロフェッサー MS3"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "(?<![A-Za-z])SSR(?![A-Za-z])|エスエスアール"
+  ],
+  "any": [
+   "SP\\s*-?4|MS\\s*-?[13](?!\\d)"
+  ]
+ },
+ {
+  "name": "SSR Type-C / GTV01 / Formula",
+  "queries": [
+   "SSR タイプC",
+   "SSR GTV01",
+   "SSR フォーミュラ メッシュ"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])SSR(?![A-Za-z])|エスエスアール"
+  ],
+  "any": [
+   "TYPE\\s*-?C|タイプ\\s*C|GTV\\s*-?01|FORMULA|フォーミュラ"
+  ]
+ },
+ {
+  "name": "SSR generico 当時物",
+  "queries": [
+   "SSR ホイール 当時物 4本",
+   "SSR 深リム 3ピース"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "(?<![A-Za-z])SSR(?![A-Za-z])|エスエスアール",
+   "ホイール|ホイル|WHEEL|インチ|[0-9]J"
+  ],
+  "any": []
+ },
+ {
+  "name": "Advan Racing RG-D2 / RG-D",
+  "queries": [
+   "ADVAN RACING RG-D2",
+   "アドバン レーシング RG-D2",
+   "ADVAN RACING RG-D"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])ADVAN(?![A-Za-z])|アドバン",
+   "RG\\s*-?D"
+  ],
+  "any": []
+ },
+ {
+  "name": "Advan Racing RZ-DF / RS-DF",
+  "queries": [
+   "ADVAN RACING RZ-DF",
+   "アドバン レーシング RZ-DF",
+   "ADVAN RACING RS-DF"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])ADVAN(?![A-Za-z])|アドバン",
+   "R[ZS]\\s*-?DF"
+  ],
+  "any": []
+ },
+ {
+  "name": "Advan Racing GT / RZII / TC",
+  "queries": [
+   "ADVAN RACING GT beyond",
+   "ADVAN RACING RZII",
+   "アドバン レーシング GT"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])ADVAN(?![A-Za-z])|アドバン",
+   "RACING|レーシング"
+  ],
+  "any": [
+   "(?<![A-Za-z])GT(?![A-Za-z])",
+   "RZ\\s*-?(II|2)",
+   "TC\\s*-?\\d"
+  ]
+ },
+ {
+  "name": "WedsSport SA-72R / SA-99R",
+  "queries": [
+   "WEDSSPORT SA-72R",
+   "ウェッズスポーツ SA-72R",
+   "ウェッズスポーツ SA-99R"
+  ],
+  "max_price_jpy": 200000,
+  "must": [
+   "(?<![A-Za-z])WEDS(?![A-Za-z])|WEDSSPORT|ウェッズ"
+  ],
+  "any": [
+   "SA\\s*-?(72R|99R|77R)"
+  ]
+ },
+ {
+  "name": "WedsSport TC105X / RN-55M",
+  "queries": [
+   "WEDSSPORT TC105X",
+   "ウェッズスポーツ TC105X",
+   "WEDSSPORT RN-55M"
+  ],
+  "max_price_jpy": 200000,
+  "must": [
+   "(?<![A-Za-z])WEDS(?![A-Za-z])|WEDSSPORT|ウェッズ"
+  ],
+  "any": [
+   "TC\\s*-?105|RN\\s*-?55"
+  ]
+ },
+ {
+  "name": "Weds Kranze / Leonis (当時物)",
+  "queries": [
+   "WEDS Kranze",
+   "ウェッズ クレンツェ",
+   "ウェッズ 当時物 ホイール"
+  ],
+  "max_price_jpy": 200000,
+  "must": [
+   "(?<![A-Za-z])WEDS(?![A-Za-z])|WEDSSPORT|ウェッズ"
+  ],
+  "any": [
+   "KRANZE|クレンツェ|LEONIS|レオニス|当時物"
+  ]
+ },
+ {
+  "name": "Nismo LM GT4",
+  "queries": [
+   "NISMO LM GT4",
+   "ニスモ LM GT4"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "NISMO|ニスモ",
+   "LM\\s*-?GT\\s*-?4"
+  ],
+  "any": []
+ },
+ {
+  "name": "Nismo / Mugen / Spoon",
+  "queries": [
+   "無限 MDR ホイール",
+   "MUGEN MS ホイール",
+   "SPOON SW388",
+   "スプーン SW388"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "ホイール|ホイル|WHEEL|インチ|[0-9]J"
+  ],
+  "any": [
+   "NISMO|ニスモ",
+   "無限|MUGEN",
+   "(?<![A-Za-z])SPOON(?![A-Za-z])|スプーン"
+  ]
+ },
+ {
+  "name": "Prodrive GC-010E / 当時物",
+  "queries": [
+   "PRODRIVE GC-010E",
+   "プロドライブ GC-010E"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "PRODRIVE|プロドライブ"
+  ],
+  "any": []
+ },
+ {
+  "name": "Hot Stuff / Racing Hart",
+  "queries": [
+   "HOT STUFF G.SPEED",
+   "ホットスタッフ ジースピード",
+   "レーシングハート"
+  ],
+  "max_price_jpy": 200000,
+  "must": [],
+  "any": [
+   "HOT\\s*STUFF|ホットスタッフ",
+   "G\\.?\\s*SPEED|ジースピード",
+   "RACING\\s*HART|レーシングハート"
+  ]
+ },
+ {
+  "name": "Techno Speed / Advanti / Rodio",
+  "queries": [
+   "ロデオドライブ",
+   "アドバンティ レーシング",
+   "TWS 鍛造 ホイール"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "ホイール|ホイル|WHEEL|インチ|[0-9]J"
+  ],
+  "any": [
+   "ロデオ|RODIO",
+   "アドバンティ|ADVANTI",
+   "(?<![A-Za-z])TWS(?![A-Za-z])"
+  ]
+ },
+ {
+  "name": "OZ Racing (mercato JP)",
+  "queries": [
+   "OZ Racing 鍛造",
+   "OZ レーシング ホイール"
+  ],
+  "max_price_jpy": 250000,
+  "must": [
+   "(?<![A-Za-z])OZ(?![A-Za-z])|OZレーシング",
+   "ホイール|ホイル|WHEEL|インチ|[0-9]J"
+  ],
+  "any": []
+ },
+ {
+  "name": "Forged 1P generico",
+  "queries": [
+   "鍛造 1ピース ホイール 17インチ",
+   "鍛造 1ピース ホイール 18インチ",
+   "鍛造 ホイール 4本セット 5H114.3"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "ホイール|ホイル|WHEEL|インチ|[0-9]J"
+  ],
+  "any": [
+   "鍛造|FORGED|1\\s*(P|ピース)|ワンピース"
+  ]
+ },
+ {
+  "name": "Deep rim / 3 pezzi vintage",
+  "queries": [
+   "深リム ホイール 3ピース 当時物",
+   "旧車 ホイール 当時物 深リム 4本",
+   "スーパーディープ 3ピース ホイール"
+  ],
+  "max_price_jpy": 300000,
+  "must": [
+   "ホイール|ホイル|WHEEL|インチ|[0-9]J"
+  ],
+  "any": [
+   "深リム|ディープ|3\\s*(P|ピース)|当時物|旧車"
+  ]
+ }
+]

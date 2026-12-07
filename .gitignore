@@ -1,0 +1,10 @@
+debug/
+seen.json
+seen.json.bak
+risultati.csv
+report.html
+__pycache__/
+.venv/
+node_modules/
+.superpowers/
+*.zip
