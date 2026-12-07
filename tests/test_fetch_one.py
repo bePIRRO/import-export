@@ -26,8 +26,10 @@ class FakeSession:
 def _fast(monkeypatch):
     monkeypatch.setattr(tracker.time, "sleep", lambda s: None)
     tracker._BLOCKED.clear()
+    tracker._LAST_REQ.clear()
     yield
     tracker._BLOCKED.clear()
+    tracker._LAST_REQ.clear()
 
 
 def _use(monkeypatch, responses):
@@ -68,6 +70,38 @@ def test_429_blocks_the_site_for_the_rest_of_the_run(monkeypatch):
     assert items2 == [] and att2 == 0
     assert "429" in str(status2) and "saltata" in str(status2)
     assert len(s.calls) == 1
+
+
+def _clocked(monkeypatch):
+    clock = [100.0]
+    times = []
+
+    def fake_sleep(s):
+        clock[0] += s
+
+    class TimedSession(FakeSession):
+        def get(self, url, params=None, timeout=None):
+            times.append(clock[0])
+            return FakeResp(200)
+
+    monkeypatch.setattr(tracker.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(tracker.time, "sleep", fake_sleep)
+    monkeypatch.setattr(tracker, "session", lambda: TimedSession([]))
+    monkeypatch.setattr(tracker, "parse_items", lambda html, plat: [{"id": "x"}])
+    return times
+
+
+def test_paypay_requests_are_spaced(monkeypatch):
+    times = _clocked(monkeypatch)
+    for i in range(4):
+        tracker.fetch_one(("paypay", "g", f"q{i}"), False)
+    gaps = [b - a for a, b in zip(times, times[1:])]
+    assert len(times) == 4
+    assert all(g >= tracker.PACE["paypay"] - 1e-9 for g in gaps), gaps
+
+
+def test_other_sites_are_not_paced(monkeypatch):
+    assert "yahoo" not in tracker.PACE and "rakuma" not in tracker.PACE
 
 
 def test_429_on_one_site_does_not_block_another(monkeypatch):

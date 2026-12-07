@@ -271,6 +271,23 @@ def session():
 
 _BLOCKED = set()  # siti che hanno risposto 429 in questa esecuzione: niente piu' richieste
 
+# Intervallo minimo (secondi) tra due richieste allo stesso sito, valido per tutti i worker insieme.
+# PayPay risponde 429 dopo circa 50 richieste in meno di un minuto (verificato il 2026-12-07).
+PACE = {"paypay": 3.0}
+_LAST_REQ = {}
+_pace_lock = threading.Lock()
+
+
+def _pace(pkey):
+    gap = PACE.get(pkey)
+    if not gap:
+        return
+    with _pace_lock:  # tiene il lock mentre aspetta: i worker si mettono in coda
+        wait_s = _LAST_REQ.get(pkey, -1e9) + gap - time.monotonic()
+        if wait_s > 0:
+            time.sleep(wait_s)
+        _LAST_REQ[pkey] = time.monotonic()
+
 
 def fetch_one(task, debug, page=1):
     pkey, group, query = task
@@ -284,6 +301,7 @@ def fetch_one(task, debug, page=1):
     for attempt in range(2):
         attempts += 1
         try:
+            _pace(pkey)
             r = session().get(url, params=params, timeout=25)
             if r.status_code == 200:
                 items = parse_items(r.text, plat)
