@@ -67,6 +67,10 @@ DEFAULT_EXCLUDE = [
     r"ジャンク", r"レプリカ", r"リプロ", r"偽", r"コピー", r"パチ", r"社外品?ナット",
     r"新品(?!同様)", r"未使用(?!に近い)", r"タイヤのみ", r"ナットのみ", r"センターキャップのみ",
     r"ミニカー", r"ラジコン", r"おもちゃ", r"プラモ", r"ステッカー", r"1本のみ", r"1本単品", r"単品",
+    # miniature / giocattoli: modellini, trading toy, scale model (1/64, 1/43, 1/24, 1/18, 1/10...)
+    r"ミニチュア", r"玩具", r"トミカ", r"TOMICA", r"ホットウィール", r"HOT\s*WHEELS", r"ミニ四駆",
+    r"ダイキャスト", r"DIE\s*-?\s*CAST", r"フィギュア", r"食玩", r"ガチャ", r"チョロ\s*Q",
+    r"(?<![0-9.])1[/:](?:10|12|18|20|24|32|43|64|87)(?![0-9])",
 ]
 
 # Yahoo Auctions: valori verificati dal vivo il 2026-12-07 (query "ホイール").
