@@ -79,4 +79,25 @@ describe('ApiService', () => {
     expect(api.errorMessage(e)).toBe('Un giro e gia in corso.');
     expect(api.errorMessage({ status: 0 })).toMatch(/non raggiungibile/i);
   });
+
+  it('errorMessage in github mode never mentions a token', () => {
+    api.setMode('github');
+    for (const status of [401, 403, 404, 429]) {
+      expect(api.errorMessage({ status })).not.toMatch(/token/i);
+    }
+    expect(api.errorMessage({ status: 403 })).toMatch(/riprova/i);
+    expect(api.errorMessage({ status: 0 })).toMatch(/GitHub non raggiungibile/);
+  });
+
+  it('readOnly follows the mode', () => {
+    api.setMode('local');
+    expect(api.readOnly()).toBe(false);
+    api.setMode('github');
+    expect(api.readOnly()).toBe(true);
+  });
+
+  it('has no token API', () => {
+    expect('setGithubToken' in api).toBe(false);
+    expect('githubToken' in api).toBe(false);
+  });
 });

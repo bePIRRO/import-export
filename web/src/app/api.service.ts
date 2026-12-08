@@ -22,7 +22,8 @@ export class ApiService {
   protected readonly gh = inject(GithubService);
 
   readonly mode = signal<Mode>(this.storedMode());
-  readonly githubToken = this.gh.token;
+  /** In modalita' GitHub l'app e' di sola lettura: avviare un giro e modificare la watchlist si fa su github.com. */
+  readonly readOnly = computed(() => this.mode() === 'github');
   /** "Prova" (una richiesta a un sito) esiste solo con l'API locale. */
   readonly probeSupported = computed(() => this.mode() === 'local');
   readonly baseUrl = signal(this.stored());
@@ -53,10 +54,6 @@ export class ApiService {
       /* il modo vale solo per questa sessione */
     }
     this.connected.set(null);
-  }
-
-  setGithubToken(token: string): void {
-    this.gh.setToken(token);
   }
 
   private stored(): string {
@@ -109,12 +106,10 @@ export class ApiService {
   }
 
   run(platforms: string[], workers: number): Promise<unknown> {
-    if (this.mode() === 'github') return this.gh.run(platforms, workers);
     return firstValueFrom(this.http.post(`${this.baseUrl()}/api/run`, { platforms, workers }));
   }
 
   stop(): Promise<unknown> {
-    if (this.mode() === 'github') return this.gh.stop();
     return firstValueFrom(this.http.post(`${this.baseUrl()}/api/stop`, {}));
   }
 
@@ -128,7 +123,6 @@ export class ApiService {
   }
 
   putWatchlist(groups: Group[]): Promise<unknown> {
-    if (this.mode() === 'github') return this.gh.putWatchlist(groups);
     return firstValueFrom(this.http.put(`${this.baseUrl()}/api/watchlist`, groups));
   }
 
@@ -137,11 +131,13 @@ export class ApiService {
     const err = e as { error?: { error?: string; message?: string }; status?: number };
     if (err?.error?.error) return err.error.error;
     if (this.mode() === 'github') {
-      if (err?.status === 401) return 'Token GitHub non valido o scaduto.';
-      if (err?.status === 403 || err?.status === 404) {
-        return this.gh.token()
-          ? `GitHub ha rifiutato la richiesta: controlla i permessi del token (Actions e Contents, lettura e scrittura). ${err.error?.message ?? ''}`.trim()
-          : 'GitHub ha rifiutato la richiesta: serve il token (campo in alto).';
+      if (
+        err?.status === 401 ||
+        err?.status === 403 ||
+        err?.status === 404 ||
+        err?.status === 429
+      ) {
+        return 'GitHub non risponde alla richiesta (troppe chiamate in poco tempo?). Riprova fra qualche minuto.';
       }
       if (err?.error?.message) return `GitHub: ${err.error.message}`;
       if (err?.status === 0 || err?.status === undefined) return 'GitHub non raggiungibile.';
