@@ -34,6 +34,18 @@ describe('GithubService', () => {
     expect((await p).state).toBe('idle');
   });
 
+  it('health reads results.json from the data branch and spends no GitHub API call', async () => {
+    const p = gh.health();
+    http
+      .expectOne((r) => r.url.startsWith(`${GH_RAW}/results.json`))
+      .flush({ rows: [], updated: null });
+    expect(await p).toEqual({
+      ok: true,
+      platforms: expect.objectContaining({ yahoo: 'Yahoo Auctions' }),
+    });
+    http.expectNone((r) => r.url.startsWith(GH_API));
+  });
+
   it('exposes only read methods', () => {
     expect('run' in gh).toBe(false);
     expect('stop' in gh).toBe(false);

@@ -64,6 +64,7 @@ type Tab = 'run' | 'results' | 'watchlist';
             Non riesco a leggere il repository. Controlla la connessione e che il repository sia
             pubblico; se hai fatto molte richieste, riprova fra qualche minuto.
           </p>
+          <button type="button" (click)="retry()">Riprova</button>
         }
       </section>
     }
@@ -107,6 +108,10 @@ export class App implements OnInit {
     this.urlError.set('');
     this.api.setMode((e.target as HTMLSelectElement).value === 'github' ? 'github' : 'local');
     void this.api.checkHealth();
+  }
+
+  protected async retry(): Promise<void> {
+    await this.api.checkHealth();
   }
 
   protected statusText(): string {

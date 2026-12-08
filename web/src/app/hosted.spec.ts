@@ -16,6 +16,8 @@ import { WatchlistEditor } from './watchlist-editor';
 
 const RUNS = `${GH_API}/actions/workflows/run-tracker.yml/runs?per_page=1`;
 const CONTENTS = `${GH_API}/contents/watchlist.json?ref=main`;
+// il controllo di connessione in modalita' GitHub legge un file del branch `data`: non consuma le 60 chiamate/ora dell'API
+const HEALTH = (r: { url: string }) => r.url.startsWith(`${GH_RAW}/results.json`);
 
 function setupHosted() {
   localStorage.clear();
@@ -34,7 +36,7 @@ describe('Hosted mode: app shell', () => {
     const { http } = setupHosted();
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    http.expectOne(GH_API).flush({});
+    http.expectOne(HEALTH).flush({ rows: [], updated: null });
     await tick();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -51,13 +53,26 @@ describe('Hosted mode: app shell', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     http
-      .expectOne(GH_API)
+      .expectOne(HEALTH)
       .flush({ message: 'Not Found' }, { status: 404, statusText: 'Not Found' });
     await tick();
     fixture.detectChanges();
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const el = fixture.nativeElement as HTMLElement;
+    const text = el.textContent ?? '';
     expect(text).toContain('GitHub non raggiungibile');
     expect(text).not.toMatch(/token/i);
+
+    // "Riprova" controlla di nuovo, senza ricaricare la pagina
+    const retry = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Riprova'),
+    ) as HTMLButtonElement;
+    retry.click();
+    await tick();
+    http.expectOne(HEALTH).flush({ rows: [], updated: null });
+    await tick();
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain('GitHub non raggiungibile');
+    expect(el.textContent).toContain('connesso');
   });
 });
 
@@ -109,6 +124,20 @@ describe('Hosted mode: run panel', () => {
     await tick();
     http.expectOne(RUNS).flush({ workflow_runs: [] });
     await fixture.whenStable();
+    fixture.destroy();
+  });
+
+  it('the refresh button shows the rate-limit message when GitHub refuses', async () => {
+    const { fixture, http, el } = await render();
+    const btn = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Aggiorna stato'),
+    ) as HTMLButtonElement;
+    btn.click();
+    await tick();
+    http.expectOne(RUNS).flush({ message: 'rate limit' }, { status: 403, statusText: 'Forbidden' });
+    await tick();
+    fixture.detectChanges();
+    expect(el.querySelector('.error')?.textContent).toMatch(/riprova/i);
     fixture.destroy();
   });
 

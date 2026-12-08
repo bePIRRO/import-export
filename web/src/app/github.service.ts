@@ -34,8 +34,9 @@ export class GithubService {
     return firstValueFrom(this.http.get<T>(`${GH_RAW}/${file}?t=${Date.now()}`));
   }
 
+  /** Controlla la connessione leggendo un file del branch `data`: non consuma le 60 chiamate/ora dell'API. */
   async health(): Promise<Health> {
-    await this.get(GH_API);
+    await this.raw('results.json');
     return { ok: true, platforms: GH_PLATFORMS };
   }
 

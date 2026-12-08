@@ -170,8 +170,11 @@ export class RunPanel implements OnDestroy {
         this.api.resultsVersion.update((v) => v + 1);
       this.lastState = s.state;
       this.status.set(s);
-    } catch {
-      /* l'API non risponde: ci riprova il controllo successivo */
+      if (this.api.mode() === 'github') this.message.set('');
+    } catch (e) {
+      // locale: l'API non risponde, ci riprova il controllo successivo. GitHub: nessun controllo
+      // automatico, quindi l'errore (per esempio il limite di chiamate) va mostrato subito.
+      if (this.api.mode() === 'github') this.message.set(this.api.errorMessage(e));
     }
   }
 
