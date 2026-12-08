@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ApiService } from './api.service';
+import { EDIT_WATCHLIST_URL } from './github.config';
 import { Group } from './models';
 import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlist-util';
 
@@ -12,9 +13,11 @@ import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlis
         Ogni gruppo è un cerchio da cercare. Le regole sono espressioni regolari (Python, senza
         distinzione fra maiuscole e minuscole) applicate al titolo. Un elenco per riga.
         @if (api.mode() === 'github') {
-          Salvare fa un commit di <code>watchlist.json</code> sul ramo main (serve il token): lo
-          storico di GitHub fa da copia di sicurezza. Il prossimo giro controlla le regole e si
-          ferma subito se sono sbagliate.
+          Qui la watchlist è solo da leggere. Per cambiarla modifica <code>watchlist.json</code> su
+          GitHub (<a [href]="editUrl" target="_blank" rel="noopener noreferrer"
+            >Modifica watchlist.json</a
+          >): lo storico di GitHub fa da copia di sicurezza. Il prossimo giro controlla le regole e
+          si ferma subito se sono sbagliate.
         } @else {
           Prima di ogni salvataggio il server tiene una copia in <code>watchlist.json.bak</code>.
         }
@@ -24,7 +27,9 @@ import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlis
       }
       <div class="editor">
         <ul class="groups">
-          <li><button type="button" class="small" (click)="add()">+ Nuovo gruppo</button></li>
+          @if (!api.readOnly()) {
+            <li><button type="button" class="small" (click)="add()">+ Nuovo gruppo</button></li>
+          }
           @for (g of groups(); track $index) {
             <li [class.active]="$index === index()">
               <button type="button" class="link" (click)="select($index)">{{ g.name }}</button>
@@ -34,38 +39,67 @@ import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlis
 
         @if (draft(); as d) {
           <form (submit)="$event.preventDefault(); save()">
-            <label>Nome <input [value]="d.name" (input)="set('name', $event)" /></label>
+            <label
+              >Nome
+              <input [value]="d.name" (input)="set('name', $event)" [disabled]="api.readOnly()"
+            /></label>
             <label
               >Prezzo massimo (¥)
-              <input [value]="d.maxPrice" (input)="set('maxPrice', $event)" inputmode="numeric"
+              <input
+                [value]="d.maxPrice"
+                (input)="set('maxPrice', $event)"
+                inputmode="numeric"
+                [disabled]="api.readOnly()"
             /></label>
             <label
               >Ricerche inviate al sito (una per riga)
-              <textarea rows="4" [value]="d.queries" (input)="set('queries', $event)"></textarea>
+              <textarea
+                rows="4"
+                [value]="d.queries"
+                (input)="set('queries', $event)"
+                [disabled]="api.readOnly()"
+              ></textarea>
             </label>
             <label
               >Regole "tutte" (must): devono combaciare tutte
-              <textarea rows="3" [value]="d.must" (input)="set('must', $event)"></textarea>
+              <textarea
+                rows="3"
+                [value]="d.must"
+                (input)="set('must', $event)"
+                [disabled]="api.readOnly()"
+              ></textarea>
             </label>
             <label
               >Regole "almeno una" (any)
-              <textarea rows="3" [value]="d.any" (input)="set('any', $event)"></textarea>
+              <textarea
+                rows="3"
+                [value]="d.any"
+                (input)="set('any', $event)"
+                [disabled]="api.readOnly()"
+              ></textarea>
             </label>
             <label
               >Esclusioni (exclude)
-              <textarea rows="3" [value]="d.exclude" (input)="set('exclude', $event)"></textarea>
+              <textarea
+                rows="3"
+                [value]="d.exclude"
+                (input)="set('exclude', $event)"
+                [disabled]="api.readOnly()"
+              ></textarea>
             </label>
-            <div class="row">
-              <button type="submit" class="primary" [disabled]="busy()">Salva</button>
-              <button type="button" (click)="select(index())" [disabled]="busy()">
-                Annulla modifiche
-              </button>
-              @if (index() >= 0) {
-                <button type="button" class="danger" (click)="remove()" [disabled]="busy()">
-                  Elimina gruppo
+            @if (!api.readOnly()) {
+              <div class="row">
+                <button type="submit" class="primary" [disabled]="busy()">Salva</button>
+                <button type="button" (click)="select(index())" [disabled]="busy()">
+                  Annulla modifiche
                 </button>
-              }
-            </div>
+                @if (index() >= 0) {
+                  <button type="button" class="danger" (click)="remove()" [disabled]="busy()">
+                    Elimina gruppo
+                  </button>
+                }
+              </div>
+            }
           </form>
         } @else {
           <p class="hint">Scegli un gruppo a sinistra.</p>
@@ -76,6 +110,7 @@ import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlis
 })
 export class WatchlistEditor {
   protected readonly api = inject(ApiService);
+  protected readonly editUrl = EDIT_WATCHLIST_URL;
 
   protected readonly groups = signal<Group[]>([]);
   protected readonly index = signal(-1); // -1 = gruppo nuovo, non ancora salvato
@@ -134,7 +169,7 @@ export class WatchlistEditor {
 
   protected async save(): Promise<void> {
     const d = this.draft();
-    if (!d) return;
+    if (!d || this.api.readOnly()) return;
     const err = validateDraft(d, this.otherNames());
     if (err) return this.say(err, true);
     const next = [...this.groups()];
@@ -148,7 +183,7 @@ export class WatchlistEditor {
   protected async remove(): Promise<void> {
     const i = this.index();
     const g = this.groups()[i];
-    if (!g || !window.confirm(`Eliminare il gruppo "${g.name}"?`)) return;
+    if (this.api.readOnly() || !g || !window.confirm(`Eliminare il gruppo "${g.name}"?`)) return;
     const next = this.groups().filter((_, k) => k !== i);
     await this.push(next, -2, `Gruppo "${g.name}" eliminato.`);
   }

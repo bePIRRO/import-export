@@ -1,5 +1,6 @@
 import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ApiService } from './api.service';
+import { RUN_WORKFLOW_URL } from './github.config';
 import { RunStatus } from './models';
 
 @Component({
@@ -10,8 +11,9 @@ import { RunStatus } from './models';
       @if (api.mode() === 'github') {
         <p class="hint">
           Il giro parte sui server di GitHub (circa 15 minuti, anche a PC spento). Va in automatico
-          alle 7:00 e alle 19:00 ora giapponese. Un giro completo sono circa 700 richieste: non
-          avviarne più di seguito, i siti ti bloccherebbero per un po'.
+          alle 7:00 e alle 19:00 ora giapponese. Per avviarne uno adesso usa il link qui sotto
+          (serve essere collegati a GitHub). Un giro completo sono circa 700 richieste: non avviarne
+          più di seguito, i siti ti bloccherebbero per un po'.
         </p>
       } @else {
         <p class="hint">
@@ -21,52 +23,58 @@ import { RunStatus } from './models';
         </p>
       }
 
-      <div class="sites">
-        @for (k of siteKeys(); track k) {
-          <div class="site">
-            <label>
-              <input
-                type="checkbox"
-                [checked]="selected().includes(k)"
-                (change)="toggle(k)"
-                [disabled]="running()"
-              />
-              {{ api.platforms()[k] }}
-            </label>
-            @if (api.probeSupported()) {
-              <button type="button" class="small" (click)="probe(k)" [disabled]="running()">
-                Prova
-              </button>
-            }
-            @if (probes()[k]) {
-              <span class="probe">{{ probes()[k] }}</span>
-            }
-          </div>
-        }
-      </div>
+      @if (!api.readOnly()) {
+        <div class="sites">
+          @for (k of siteKeys(); track k) {
+            <div class="site">
+              <label>
+                <input
+                  type="checkbox"
+                  [checked]="selected().includes(k)"
+                  (change)="toggle(k)"
+                  [disabled]="running()"
+                />
+                {{ api.platforms()[k] }}
+              </label>
+              @if (api.probeSupported()) {
+                <button type="button" class="small" (click)="probe(k)" [disabled]="running()">
+                  Prova
+                </button>
+              }
+              @if (probes()[k]) {
+                <span class="probe">{{ probes()[k] }}</span>
+              }
+            </div>
+          }
+        </div>
 
-      <div class="row">
-        <label>
-          Richieste in parallelo
-          <select (change)="setWorkers($event)" [disabled]="running()">
-            @for (n of [1, 2, 3, 4]; track n) {
-              <option [value]="n" [selected]="workers() === n">{{ n }}</option>
-            }
-          </select>
-        </label>
-        <button
-          type="button"
-          class="primary"
-          (click)="start()"
-          [disabled]="running() || !selected().length"
-        >
-          Avvia
-        </button>
-        <button type="button" (click)="stop()" [disabled]="!running()">Ferma</button>
-        @if (api.mode() === 'github') {
+        <div class="row">
+          <label>
+            Richieste in parallelo
+            <select (change)="setWorkers($event)" [disabled]="running()">
+              @for (n of [1, 2, 3, 4]; track n) {
+                <option [value]="n" [selected]="workers() === n">{{ n }}</option>
+              }
+            </select>
+          </label>
+          <button
+            type="button"
+            class="primary"
+            (click)="start()"
+            [disabled]="running() || !selected().length"
+          >
+            Avvia
+          </button>
+          <button type="button" (click)="stop()" [disabled]="!running()">Ferma</button>
+        </div>
+      } @else {
+        <div class="row">
+          <a class="primary" [href]="runUrl" target="_blank" rel="noopener noreferrer"
+            >Esegui ora (apre GitHub)</a
+          >
           <button type="button" (click)="refresh()">Aggiorna stato</button>
-        }
-      </div>
+        </div>
+      }
 
       @if (message()) {
         <p class="error">{{ message() }}</p>
@@ -109,10 +117,10 @@ export class RunPanel implements OnDestroy {
   protected readonly running = computed(() => this.status()?.state === 'running');
   protected readonly siteKeys = computed(() => Object.keys(this.api.platforms()));
 
+  protected readonly runUrl = RUN_WORKFLOW_URL;
+
   private readonly timer: ReturnType<typeof setInterval>;
-  private soon: ReturnType<typeof setTimeout>[] = [];
   private lastState: string | null = null;
-  private lastFetch = 0;
 
   constructor() {
     // legge lo stato appena ci si connette (o si cambia modalita')
@@ -125,13 +133,11 @@ export class RunPanel implements OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.timer);
-    this.soon.forEach(clearTimeout);
   }
 
-  /** API locale: ogni 2 secondi. GitHub: ogni 20 secondi e solo con il token (senza token il limite e' 60 chiamate/ora). */
+  /** API locale: ogni 2 secondi. GitHub: mai da solo (senza token il limite e' 60 chiamate/ora): solo con "Aggiorna stato". */
   private async tick(): Promise<void> {
     if (this.api.mode() === 'local') return this.refresh();
-    if (this.api.githubToken() && Date.now() - this.lastFetch >= 20000) return this.refresh();
   }
 
   protected label(state: string): string {
@@ -158,7 +164,6 @@ export class RunPanel implements OnDestroy {
 
   protected async refresh(): Promise<void> {
     if (this.api.connected() !== true) return;
-    this.lastFetch = Date.now();
     try {
       const s = await this.api.status();
       if (this.lastState === 'running' && s.state !== 'running')
@@ -175,12 +180,6 @@ export class RunPanel implements OnDestroy {
     this.info.set('');
     try {
       await this.api.run(this.selected(), this.workers());
-      if (this.api.mode() === 'github') {
-        // GitHub mostra il nuovo giro dopo qualche secondo: ricontrolla a 5 e a 15 secondi
-        this.info.set('Avviato su GitHub. Lo stato compare fra pochi secondi.');
-        this.soon.forEach(clearTimeout);
-        this.soon = [5000, 15000].map((ms) => setTimeout(() => void this.refresh(), ms));
-      }
       await this.refresh();
     } catch (e) {
       this.message.set(this.api.errorMessage(e));

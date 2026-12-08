@@ -3,24 +3,34 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { ApiService } from './api.service';
 import { App } from './app';
-import { GH_API, GH_PLATFORMS, GH_RAW } from './github.config';
+import {
+  EDIT_WATCHLIST_URL,
+  GH_API,
+  GH_PLATFORMS,
+  GH_RAW,
+  RUN_WORKFLOW_URL,
+} from './github.config';
 import { ResultsTable } from './results-table';
 import { RunPanel } from './run-panel';
+import { WatchlistEditor } from './watchlist-editor';
 
 const RUNS = `${GH_API}/actions/workflows/run-tracker.yml/runs?per_page=1`;
+const CONTENTS = `${GH_API}/contents/watchlist.json?ref=main`;
 
-function setupHosted(token = '') {
+function setupHosted() {
   localStorage.clear();
   localStorage.setItem('trackerMode', 'github');
-  if (token) localStorage.setItem('githubToken', token);
+  localStorage.setItem('githubToken', 'stale'); // un token vecchio nel browser va ignorato
   TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
   return { api: TestBed.inject(ApiService), http: TestBed.inject(HttpTestingController) };
 }
 
 const tick = () => new Promise<void>((r) => setTimeout(r));
+const texts = (el: HTMLElement, sel: string) =>
+  [...el.querySelectorAll(sel)].map((b) => b.textContent ?? '');
 
 describe('Hosted mode: app shell', () => {
-  it('shows the token field instead of the local API address', async () => {
+  it('has no token field and no local API address', async () => {
     const { http } = setupHosted();
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -28,35 +38,12 @@ describe('Hosted mode: app shell', () => {
     await tick();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('input[type=password]')).toBeTruthy();
+    expect(el.querySelector('input[type=password]')).toBeNull();
+    expect(el.querySelector('input.token')).toBeNull();
+    expect(texts(el, '.conn button').some((t) => t.includes('Salva token'))).toBe(false);
+    expect(el.querySelector('header')?.textContent).not.toMatch(/token/i);
     expect(el.textContent).not.toContain('python api.py');
     expect(el.textContent).toContain('connesso');
-  });
-
-  it('saves the token in the browser and clears the field', async () => {
-    const { api, http } = setupHosted();
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    http.expectOne(GH_API).flush({});
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    const input = el.querySelector('input[type=password]') as HTMLInputElement;
-    input.value = 'github_pat_xyz';
-    input.dispatchEvent(new Event('input'));
-    const save = [...el.querySelectorAll('.conn button')].find((b) =>
-      b.textContent?.includes('Salva token'),
-    ) as HTMLButtonElement;
-    save.click();
-    await tick();
-    http.expectOne(GH_API).flush({}); // ricontrolla la connessione con il nuovo token
-    await fixture.whenStable();
-    expect(api.githubToken()).toBe('github_pat_xyz');
-    expect(localStorage.getItem('githubToken')).toBe('github_pat_xyz');
-    expect(
-      input.value === '' ||
-        (fixture.componentInstance as unknown as { tokenDraft: () => string }).tokenDraft() === '',
-    ).toBe(true);
   });
 
   it('says GitHub is unreachable when the repository cannot be read', async () => {
@@ -68,15 +55,15 @@ describe('Hosted mode: app shell', () => {
       .flush({ message: 'Not Found' }, { status: 404, statusText: 'Not Found' });
     await tick();
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'GitHub non raggiungibile',
-    );
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('GitHub non raggiungibile');
+    expect(text).not.toMatch(/token/i);
   });
 });
 
 describe('Hosted mode: run panel', () => {
-  async function render(token = '') {
-    const { api, http } = setupHosted(token);
+  async function render() {
+    const { api, http } = setupHosted();
     api.connected.set(true);
     api.platforms.set(GH_PLATFORMS);
     const fixture = TestBed.createComponent(RunPanel);
@@ -85,56 +72,98 @@ describe('Hosted mode: run panel', () => {
     http.expectOne(RUNS).flush({ workflow_runs: [] });
     await fixture.whenStable();
     fixture.detectChanges();
-    return { fixture, http, el: fixture.nativeElement as HTMLElement };
+    return { api, fixture, http, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('has no per-site "Prova" button and explains the hosted run', async () => {
-    const { el } = await render();
-    expect([...el.querySelectorAll('button')].some((b) => b.textContent?.includes('Prova'))).toBe(
-      false,
-    );
-    expect(el.textContent).toContain('server di GitHub');
-    expect(el.textContent).toContain('Yahoo Auctions');
+  it('has no run controls, only a link to run on GitHub and a refresh button', async () => {
+    const { fixture, el } = await render();
+    const buttons = texts(el, 'button');
+    expect(buttons.some((t) => t.includes('Avvia'))).toBe(false);
+    expect(buttons.some((t) => t.includes('Ferma'))).toBe(false);
+    expect(buttons.some((t) => t.includes('Prova'))).toBe(false);
+    expect(buttons.some((t) => t.includes('Aggiorna stato'))).toBe(true);
+    expect(el.querySelector('input[type=checkbox]')).toBeNull();
+    expect(el.querySelector('select')).toBeNull();
+    const link = [...el.querySelectorAll('a')].find((a) => a.textContent?.includes('Esegui ora'));
+    expect(link?.getAttribute('href')).toBe(RUN_WORKFLOW_URL);
+    expect(link?.getAttribute('target')).toBe('_blank');
+    expect(link?.getAttribute('rel')).toContain('noopener');
+    expect(el.textContent).not.toMatch(/token/i);
+    fixture.destroy();
   });
 
-  it('asks for the token instead of calling GitHub when there is none', async () => {
+  it('does not poll the GitHub API on its own', async () => {
+    const { fixture, http } = await render();
+    const tickFn = (fixture.componentInstance as unknown as { tick: () => Promise<void> }).tick;
+    await tickFn.call(fixture.componentInstance);
+    http.expectNone(RUNS);
+    fixture.destroy();
+  });
+
+  it('the refresh button reads the status once', async () => {
     const { fixture, http, el } = await render();
-    (el.querySelector('button.primary') as HTMLButtonElement).click();
+    const btn = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Aggiorna stato'),
+    ) as HTMLButtonElement;
+    btn.click();
+    await tick();
+    http.expectOne(RUNS).flush({ workflow_runs: [] });
     await fixture.whenStable();
-    fixture.detectChanges();
-    expect(el.querySelector('.error')?.textContent).toMatch(/token/i);
-    http.expectNone((r) => r.url.includes('/dispatches'));
+    fixture.destroy();
   });
 
-  it('dispatches the workflow with the chosen sites and tells the user it started', async () => {
-    const { fixture, http, el } = await render('secret');
-    (el.querySelector('button.primary') as HTMLButtonElement).click();
-    await tick();
-    const req = http.expectOne(`${GH_API}/actions/workflows/run-tracker.yml/dispatches`);
-    expect(req.request.body).toEqual({
-      ref: 'main',
-      inputs: { platforms: 'yahoo,paypay,rakuma', workers: '2' },
+  it('switching back to local mode brings the run controls back', async () => {
+    const { api, fixture, el } = await render();
+    api.setMode('local');
+    api.connected.set(true);
+    fixture.detectChanges();
+    expect(texts(el, 'button').some((t) => t.includes('Avvia'))).toBe(true);
+    fixture.destroy();
+  });
+});
+
+describe('Hosted mode: watchlist', () => {
+  async function render() {
+    const { api, http } = setupHosted();
+    api.connected.set(true);
+    const fixture = TestBed.createComponent(WatchlistEditor);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.expectOne(CONTENTS).flush({
+      content: btoa(JSON.stringify([{ name: 'BBS RS', queries: ['q'], must: ['x'] }])),
+      sha: 'abc',
     });
-    req.flush(null, { status: 204, statusText: 'No Content' });
     await tick();
-    http.expectOne(RUNS).flush({
-      workflow_runs: [
-        {
-          id: 5,
-          status: 'queued',
-          conclusion: null,
-          run_started_at: 'a',
-          updated_at: 'b',
-          html_url: 'https://github.com/x',
-        },
-      ],
-    });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(el.textContent).toContain('Avviato su GitHub');
-    expect(el.textContent).toContain('in corso');
-    expect((el.querySelector('.status a') as HTMLAnchorElement).href).toContain('github.com/x');
-    fixture.destroy(); // ferma i controlli programmati
+    return { api, fixture, http, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows the groups read-only, with a link to edit the file on GitHub', async () => {
+    const { fixture, el } = await render();
+    expect(el.textContent).toContain('BBS RS');
+    const buttons = texts(el, 'button');
+    expect(buttons.some((t) => t.includes('Nuovo gruppo'))).toBe(false);
+    expect(buttons.some((t) => t.includes('Salva'))).toBe(false);
+    expect(buttons.some((t) => t.includes('Elimina gruppo'))).toBe(false);
+    const link = [...el.querySelectorAll('a')].find((a) =>
+      a.textContent?.includes('Modifica watchlist.json'),
+    );
+    expect(link?.getAttribute('href')).toBe(EDIT_WATCHLIST_URL);
+    expect(link?.getAttribute('rel')).toContain('noopener');
+    (el.querySelector('button.link') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const fields = [...el.querySelectorAll('form input, form textarea')] as HTMLInputElement[];
+    expect(fields.length).toBeGreaterThan(0);
+    expect(fields.every((f) => f.disabled)).toBe(true);
+    expect(el.textContent).not.toMatch(/token/i);
+  });
+
+  it('switching back to local mode brings the edit controls back', async () => {
+    const { api, fixture, el } = await render();
+    api.setMode('local');
+    fixture.detectChanges();
+    expect(texts(el, 'button').some((t) => t.includes('Nuovo gruppo'))).toBe(true);
   });
 });
 

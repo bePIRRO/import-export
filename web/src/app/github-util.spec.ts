@@ -1,4 +1,6 @@
-import { b64decode, b64encode, toRunStatus, GhRun, RunJson } from './github-util';
+import { b64decode, toRunStatus, GhRun, RunJson } from './github-util';
+
+const b64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 
 const run = (o: Partial<GhRun>): GhRun => ({
   id: 42,
@@ -19,14 +21,14 @@ const runJson = (o: Partial<RunJson> = {}): RunJson => ({
 });
 
 describe('base64 helpers', () => {
-  it('round-trips unicode text (Japanese, accents)', () => {
+  it('decodes unicode text (Japanese, accents)', () => {
     const text = JSON.stringify([{ name: 'ワーク エモーション', note: 'è già' }]);
-    expect(b64decode(b64encode(text))).toBe(text);
+    expect(b64decode(b64(text))).toBe(text);
   });
 
   it('decodes content with the line breaks GitHub inserts', () => {
-    const b64 = b64encode('hello world');
-    expect(b64decode(b64.slice(0, 4) + '\n' + b64.slice(4))).toBe('hello world');
+    const enc = b64('hello world');
+    expect(b64decode(enc.slice(0, 4) + '\n' + enc.slice(4))).toBe('hello world');
   });
 });
 

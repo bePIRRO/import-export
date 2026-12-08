@@ -1,12 +1,6 @@
 import { RunStatus } from './models';
 
 /** Base64 che regge i caratteri non ASCII (giapponese, accenti). */
-export function b64encode(text: string): string {
-  let bin = '';
-  new TextEncoder().encode(text).forEach((b) => (bin += String.fromCharCode(b)));
-  return btoa(bin);
-}
-
 export function b64decode(b64: string): string {
   const bin = atob(b64.replace(/\s/g, ''));
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));

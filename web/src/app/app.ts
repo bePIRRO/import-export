@@ -26,17 +26,6 @@ type Tab = 'run' | 'results' | 'watchlist';
             aria-label="Indirizzo API locale"
           />
           <button type="button" (click)="connect()">Connetti</button>
-        } @else {
-          <input
-            type="password"
-            autocomplete="off"
-            placeholder="Token GitHub (per avviare giri e salvare la watchlist)"
-            [value]="tokenDraft()"
-            (input)="tokenDraft.set(val($event))"
-            aria-label="Token GitHub"
-            class="token"
-          />
-          <button type="button" (click)="saveToken()">Salva token</button>
         }
         <span
           class="dot"
@@ -50,13 +39,8 @@ type Tab = 'run' | 'results' | 'watchlist';
       }
       @if (api.mode() === 'github') {
         <p class="hint">
-          Il token resta solo in questo browser. Crealo su github.com → Settings → Developer
-          settings → Fine-grained tokens: solo il repository <code>import-export</code>, permessi
-          <strong>Actions</strong> e <strong>Contents</strong> in lettura e scrittura. Senza token
-          puoi solo guardare i risultati.
-          @if (api.githubToken()) {
-            <strong> Token salvato.</strong>
-          }
+          Qui vedi i risultati dell'ultimo giro fatto su GitHub. Per avviare un giro o modificare la
+          watchlist ti porto su github.com (link nelle schede Esegui e Watchlist).
         </p>
       }
     </header>
@@ -77,8 +61,8 @@ type Tab = 'run' | 'results' | 'watchlist';
         } @else {
           <h2>GitHub non raggiungibile</h2>
           <p>
-            Non riesco a leggere il repository. Controlla la connessione, oppure che il repository
-            sia pubblico (o che il token abbia accesso).
+            Non riesco a leggere il repository. Controlla la connessione e che il repository sia
+            pubblico; se hai fatto molte richieste, riprova fra qualche minuto.
           </p>
         }
       </section>
@@ -114,7 +98,6 @@ export class App implements OnInit {
   protected readonly tab = signal<Tab>('run');
   protected readonly apiUrl = signal(this.api.baseUrl());
   protected readonly urlError = signal('');
-  protected readonly tokenDraft = signal('');
 
   ngOnInit(): void {
     void this.api.checkHealth();
@@ -124,12 +107,6 @@ export class App implements OnInit {
     this.urlError.set('');
     this.api.setMode((e.target as HTMLSelectElement).value === 'github' ? 'github' : 'local');
     void this.api.checkHealth();
-  }
-
-  protected async saveToken(): Promise<void> {
-    this.api.setGithubToken(this.tokenDraft());
-    this.tokenDraft.set('');
-    await this.api.checkHealth();
   }
 
   protected statusText(): string {
