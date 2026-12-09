@@ -262,10 +262,10 @@ describe('Favorites', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  async function renderFavorites(rows: unknown[] | null) {
+  async function renderFavorites() {
     const { api, http } = setup();
     api.connected.set(true);
-    return { api, http, rows };
+    return { api, http };
   }
 
   it('star click adds a favorite and the Preferiti tab lists it', async () => {
@@ -309,7 +309,7 @@ describe('Favorites', () => {
   });
 
   it('favorite missing from latest results shows the gone badge', async () => {
-    const { api, http } = await renderFavorites(null);
+    const { api, http } = await renderFavorites();
     TestBed.inject(FavoritesService).toggle({
       ...ROWS[0],
       url: 'https://example.com/gone',
@@ -325,7 +325,7 @@ describe('Favorites', () => {
   });
 
   it('no badge and no crash when the results load fails', async () => {
-    const { http } = await renderFavorites(null);
+    const { http } = await renderFavorites();
     TestBed.inject(FavoritesService).toggle(ROWS[0]);
     const fav = TestBed.createComponent(Favorites);
     fav.detectChanges();
@@ -336,6 +336,36 @@ describe('Favorites', () => {
     const el = fav.nativeElement as HTMLElement;
     expect(el.querySelector('.badge.text-bg-warning')).toBeNull();
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('price sort puts a null price last in both directions', async () => {
+    const { http } = await renderFavorites();
+    const svc = TestBed.inject(FavoritesService);
+    svc.toggle(ROWS[2]); // prezzo null
+    svc.toggle(ROWS[1]); // 50000
+    svc.toggle(ROWS[0]); // 30000
+    const fav = TestBed.createComponent(Favorites);
+    fav.detectChanges();
+    await fav.whenStable();
+    http.expectOne(`${DEFAULT_API}/api/results`).flush({ rows: ROWS, updated: null });
+    await fav.whenStable();
+    fav.detectChanges();
+    const el = fav.nativeElement as HTMLElement;
+    const titles = () =>
+      [...el.querySelectorAll('tbody tr')].map((tr) => tr.querySelectorAll('td')[2].textContent);
+    const th = [...el.querySelectorAll('thead th')][3] as HTMLElement;
+    th.click();
+    fav.detectChanges();
+    let t = titles();
+    expect(t[0]).toContain('BBS RS');
+    expect(t[1]).toContain('RAYS');
+    expect(t[2]).toContain('sconosciuto');
+    th.click();
+    fav.detectChanges();
+    t = titles();
+    expect(t[0]).toContain('RAYS');
+    expect(t[1]).toContain('BBS RS');
+    expect(t[2]).toContain('sconosciuto');
   });
 
   it('service works when localStorage throws', () => {

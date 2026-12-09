@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiService } from './api.service';
+import { sortRows } from './results-util';
 import { favKey } from './favorites-util';
 import { FavoritesService } from './favorites.service';
 
@@ -16,6 +17,7 @@ import { FavoritesService } from './favorites.service';
           class="form-control form-control-sm w-auto flex-grow-1"
           type="search"
           [placeholder]="'favorites.filterPlaceholder' | transloco"
+          [attr.aria-label]="'favorites.filterPlaceholder' | transloco"
           [value]="text()"
           (input)="text.set(val($event))"
         />
@@ -31,8 +33,12 @@ import { FavoritesService } from './favorites.service';
               <th>{{ 'favorites.col.site' | transloco }}</th>
               <th>{{ 'favorites.col.group' | transloco }}</th>
               <th>{{ 'favorites.col.title' | transloco }}</th>
-              <th class="text-end">{{ 'favorites.col.priceJpy' | transloco }}</th>
-              <th class="text-end">{{ 'favorites.col.priceEur' | transloco }}</th>
+              <th class="text-end" role="button" (click)="sortBy('prezzo_jpy')">
+                {{ 'favorites.col.priceJpy' | transloco }}{{ arrow('prezzo_jpy') }}
+              </th>
+              <th class="text-end" role="button" (click)="sortBy('eur')">
+                {{ 'favorites.col.priceEur' | transloco }}{{ arrow('eur') }}
+              </th>
               <th>{{ 'favorites.col.saved' | transloco }}</th>
               <th class="text-end">
                 <span class="visually-hidden">{{ 'favorites.col.actions' | transloco }}</span>
@@ -91,12 +97,18 @@ export class Favorites {
   /** Chiavi presenti negli ultimi risultati; null se non caricati (nessun badge). */
   private readonly liveKeys = signal<Set<string> | null>(null);
 
+  /** null = ordine predefinito (salvati di recente per primi). */
+  private readonly sortKey = signal<'prezzo_jpy' | 'eur' | null>(null);
+  private readonly sortDir = signal<1 | -1>(1);
+
   protected readonly shown = computed(() => {
     const t = this.text().trim().toLowerCase();
     const all = this.favs.items();
-    return t
+    const rows = t
       ? all.filter((f) => `${f.titolo} ${f.gruppo} ${f.sito}`.toLowerCase().includes(t))
       : all;
+    const key = this.sortKey();
+    return key ? sortRows(rows, key, this.sortDir()) : rows;
   });
 
   constructor() {
@@ -105,6 +117,18 @@ export class Favorites {
       this.api.resultsVersion();
       untracked(() => void this.load());
     });
+  }
+
+  protected sortBy(key: 'prezzo_jpy' | 'eur'): void {
+    if (this.sortKey() === key) this.sortDir.update((d) => (d === 1 ? -1 : 1));
+    else {
+      this.sortKey.set(key);
+      this.sortDir.set(1);
+    }
+  }
+
+  protected arrow(key: 'prezzo_jpy' | 'eur'): string {
+    return this.sortKey() === key ? (this.sortDir() === 1 ? ' ▲' : ' ▼') : '';
   }
 
   protected isGone(key: string): boolean {

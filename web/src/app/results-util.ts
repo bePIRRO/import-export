@@ -28,7 +28,11 @@ export function filterRows(rows: Row[], f: Filter): Row[] {
 }
 
 /** Ordina senza modificare l'input. Prezzi vuoti sempre in fondo; ordine stabile a parita' di chiave. */
-export function sortRows(rows: Row[], key: SortKey, dir: 1 | -1): Row[] {
+export function sortRows<T extends Pick<Row, 'prezzo_jpy' | 'eur'>>(
+  rows: T[],
+  key: SortKey & keyof T,
+  dir: 1 | -1,
+): T[] {
   const numeric = key === 'prezzo_jpy' || key === 'eur';
   const indexed = rows.map((r, i) => ({ r, i }));
   indexed.sort((a, b) => {
