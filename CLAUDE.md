@@ -10,16 +10,7 @@ Git repo (branch `v3-live`), no linter. Runtime deps are only `requests` and `be
 
 ## Repository layout
 
-```
-src/        tracker.py, api.py, export_results.py (Python; data files stay in the repo root)
-tests/      pytest tests, fixtures, tests/js (report sort/filter test)
-web/        Angular app: src/app/{core,features/{results,favorites,run,watchlist}}; shell, testing.ts and cross-feature specs stay in src/app
-worker/     Cloudflare Worker that saves watchlist.json
-docs/       planning docs (docs/tracker-v3), docs/superpowers, the landed-cost spreadsheet
-watchlist.json, seen.json, risultati.csv, report.html   at the root: the scripts read and write them there; the Worker and the web app address watchlist.json by that path
-```
-
-`pytest.ini` sets `pythonpath = src`. The "Validate watchlist" workflow step sets `PYTHONPATH: src`.
+Scripts live in `src/` (`pytest.ini` sets `pythonpath = src`; the "Validate watchlist" workflow step sets `PYTHONPATH: src`). `watchlist.json`, `seen.json`, `risultati.csv` and `report.html` stay in the repo root: the scripts resolve their base one level above `src/`, and the Worker and the web app address `watchlist.json` by that path.
 
 ## Commands
 
@@ -49,7 +40,7 @@ cd web && npx ng test --watch=false        # web tests (Vitest)
 MSYS_NO_PATHCONV=1 npx ng build --base-href /import-export/   # production build, as CI does (Git Bash needs the env var)
 ```
 
-`src/api.py` runs `src/tracker.py` as a subprocess (one run at a time, workers capped at 4), serves `risultati.csv` as JSON, and validates and saves `watchlist.json` (with a `.bak` copy). It binds to 127.0.0.1 only and accepts only the Pages origin `https://bepirro.github.io` and the dev origins; it also checks the Host header. `web/` is a zoneless standalone Angular 22 app styled with Bootstrap and translated with Transloco. All UI text lives in `web/public/i18n/it.json`, never in code: add a key there and use it (`'key' | transloco`); `i18n.spec.ts` fails on missing keys. Tabs: Esegui, Risultati, Preferiti, Watchlist. Favorites (star in the results table, tab Preferiti) are stored in the browser's localStorage only. The app's results table has no "Verif." column; `report.html` and the CSV are unchanged. The GitHub Pages site is static: it cannot run Python, so it works only while `src/api.py` runs on the user's PC (Chrome, Edge, Firefox; Safari blocks https-to-localhost). `.github/workflows/pages.yml` tests, builds and deploys `web/` on pushes to `main`; Pages must be set to the "GitHub Actions" source and, on the free plan, the repo must be public.
+`src/api.py` runs `src/tracker.py` as a subprocess (one run at a time, workers capped at 4), serves `risultati.csv` as JSON, and validates and saves `watchlist.json` (with a `.bak` copy). It binds to 127.0.0.1 only and accepts only the Pages origin `https://bepirro.github.io` and the dev origins; it also checks the Host header. `web/` is a zoneless standalone Angular 22 app; its UI rules are in `web/CLAUDE.md`. The GitHub Pages site is static: it cannot run Python, so it works only while `src/api.py` runs on the user's PC (Chrome, Edge, Firefox; Safari blocks https-to-localhost). `.github/workflows/pages.yml` tests, builds and deploys `web/` on pushes to `main`; Pages must be set to the "GitHub Actions" source and, on the free plan, the repo must be public.
 
 ### Hosted run on GitHub Actions
 
@@ -57,9 +48,7 @@ The web app has two modes (selector in the header; the github.io site defaults t
 
 In GitHub mode the app stores no GitHub token. It reads `results.json`/`run.json` from `raw.githubusercontent.com`, the run status and `watchlist.json` from the public GitHub API (unauthenticated, limit 60 calls an hour, so there is no polling: only on connect and on the "Aggiorna stato" button). "Esegui ora" and "Modifica watchlist.json" are plain links to GitHub's own pages (Actions "Run workflow", and the file's edit page on `main`), where the user is already logged in; there is no GitHub API write from the browser. No GitHub token in the browser: watchlist saves go through the Cloudflare Worker with a password (see below). A secret cannot be read by a static site, so do not reintroduce a token box. The workflows use the built-in `GITHUB_TOKEN` through `permissions:`; a repository secret (Settings, Secrets and variables, Actions, New repository secret, read as `${{ secrets.NAME }}`) is only needed if a future workflow requires one. `probe` exists only in local mode.
 
-#### Watchlist Worker (`worker/`)
-
-A Cloudflare Worker exposes `PUT /watchlist`: it checks a password sent by the app, validates the watchlist and commits `watchlist.json` to `main` using the file sha the app sent in `If-Match` (GitHub answers 409 if the file changed meanwhile, so a stale editor cannot overwrite newer edits). The GitHub token exists only as a Worker secret. The app keeps the password in the browser under `trackerWatchlistPassword`. The Worker URL is `WORKER_URL` in `web/src/app/github.config.ts` (empty until deployed). The owner deploys by hand (Cloudflare account, token, secrets, `wrangler deploy`); steps in `worker/README.md`. Tests: `cd worker && npx vitest run`. Constants (owner, repo, branch names) are in `web/src/app/github.config.ts`.
+The Cloudflare Worker that saves `watchlist.json` is described in `worker/CLAUDE.md`.
 
 ## Architecture
 

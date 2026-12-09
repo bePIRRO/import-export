@@ -1,0 +1,3 @@
+# Watchlist Worker
+
+A Cloudflare Worker exposes `PUT /watchlist`: it checks a password sent by the app, validates the watchlist and commits `watchlist.json` to `main` using the file sha the app sent in `If-Match` (GitHub answers 409 if the file changed meanwhile, so a stale editor cannot overwrite newer edits). The GitHub token exists only as a Worker secret. The app keeps the password in the browser under `trackerWatchlistPassword`. The Worker URL is `WORKER_URL` in `web/src/app/core/github.config.ts` (empty until deployed). The owner deploys by hand (Cloudflare account, token, secrets, `wrangler deploy`); steps in `worker/README.md`. Tests: `cd worker && npx vitest run`. Constants (owner, repo, branch names) are in `web/src/app/core/github.config.ts`.
