@@ -33,22 +33,22 @@ describe('validateDraft', () => {
   });
 
   it('requires a name that is not already used', () => {
-    expect(validateDraft({ ...ok, name: '  ' }, [])).toMatch(/nome/i);
-    expect(validateDraft(ok, ['BBS RS-GT'])).toMatch(/gia/i);
+    expect(validateDraft({ ...ok, name: '  ' }, [])).toBe('watchlist.error.nameRequired');
+    expect(validateDraft(ok, ['BBS RS-GT'])).toBe('watchlist.error.nameDuplicate');
   });
 
   it('requires at least one query', () => {
-    expect(validateDraft({ ...ok, queries: ' \n ' }, [])).toMatch(/ricerca/i);
+    expect(validateDraft({ ...ok, queries: ' \n ' }, [])).toBe('watchlist.error.queryRequired');
   });
 
   it('requires a must or any rule', () => {
-    expect(validateDraft({ ...ok, must: '', any: '' }, [])).toMatch(/regola/i);
+    expect(validateDraft({ ...ok, must: '', any: '' }, [])).toBe('watchlist.error.ruleRequired');
     expect(validateDraft({ ...ok, must: '', any: 'x' }, [])).toBeNull();
   });
 
   it('rejects a bad price but accepts an empty one', () => {
-    expect(validateDraft({ ...ok, maxPrice: 'abc' }, [])).toMatch(/prezzo/i);
-    expect(validateDraft({ ...ok, maxPrice: '-5' }, [])).toMatch(/prezzo/i);
+    expect(validateDraft({ ...ok, maxPrice: 'abc' }, [])).toBe('watchlist.error.priceInvalid');
+    expect(validateDraft({ ...ok, maxPrice: '-5' }, [])).toBe('watchlist.error.priceInvalid');
     expect(validateDraft({ ...ok, maxPrice: '' }, [])).toBeNull();
   });
 });

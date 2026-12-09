@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
 import { ApiService } from './api.service';
 import { EDIT_WATCHLIST_URL } from './github.config';
 import { Group } from './models';
@@ -6,110 +7,203 @@ import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlis
 
 @Component({
   selector: 'app-watchlist-editor',
+  imports: [TranslocoPipe],
   template: `
-    <section class="card">
-      <h2>Watchlist</h2>
-      <p class="hint">
-        Ogni gruppo è un cerchio da cercare. Le regole sono espressioni regolari (Python, senza
-        distinzione fra maiuscole e minuscole) applicate al titolo. Un elenco per riga.
-        @if (api.mode() === 'github') {
-          Qui la watchlist è solo da leggere. Per cambiarla modifica <code>watchlist.json</code> su
-          GitHub (<a [href]="editUrl" target="_blank" rel="noopener noreferrer"
-            >Modifica watchlist.json</a
-          >): lo storico di GitHub fa da copia di sicurezza. Il prossimo giro controlla le regole e
-          si ferma subito se sono sbagliate.
-        } @else {
-          Prima di ogni salvataggio il server tiene una copia in <code>watchlist.json.bak</code>.
-        }
-      </p>
-      @if (message()) {
-        <p [class]="isError() ? 'error' : 'ok'">{{ message() }}</p>
-      }
-      <div class="editor">
-        <ul class="groups">
-          @if (!api.readOnly()) {
-            <li><button type="button" class="small" (click)="add()">+ Nuovo gruppo</button></li>
-          }
-          @for (g of groups(); track $index) {
-            <li [class.active]="$index === index()">
-              <button type="button" class="link" (click)="select($index)">{{ g.name }}</button>
-            </li>
-          }
-        </ul>
-
-        @if (draft(); as d) {
-          <form (submit)="$event.preventDefault(); save()">
-            <label
-              >Nome
-              <input [value]="d.name" (input)="set('name', $event)" [disabled]="api.readOnly()"
-            /></label>
-            <label
-              >Prezzo massimo (¥)
-              <input
-                [value]="d.maxPrice"
-                (input)="set('maxPrice', $event)"
-                inputmode="numeric"
-                [disabled]="api.readOnly()"
-            /></label>
-            <label
-              >Ricerche inviate al sito (una per riga)
-              <textarea
-                rows="4"
-                [value]="d.queries"
-                (input)="set('queries', $event)"
-                [disabled]="api.readOnly()"
-              ></textarea>
-            </label>
-            <label
-              >Regole "tutte" (must): devono combaciare tutte
-              <textarea
-                rows="3"
-                [value]="d.must"
-                (input)="set('must', $event)"
-                [disabled]="api.readOnly()"
-              ></textarea>
-            </label>
-            <label
-              >Regole "almeno una" (any)
-              <textarea
-                rows="3"
-                [value]="d.any"
-                (input)="set('any', $event)"
-                [disabled]="api.readOnly()"
-              ></textarea>
-            </label>
-            <label
-              >Esclusioni (exclude)
-              <textarea
-                rows="3"
-                [value]="d.exclude"
-                (input)="set('exclude', $event)"
-                [disabled]="api.readOnly()"
-              ></textarea>
-            </label>
-            @if (!api.readOnly()) {
-              <div class="row">
-                <button type="submit" class="primary" [disabled]="busy()">Salva</button>
-                <button type="button" (click)="select(index())" [disabled]="busy()">
-                  Annulla modifiche
-                </button>
-                @if (index() >= 0) {
-                  <button type="button" class="danger" (click)="remove()" [disabled]="busy()">
-                    Elimina gruppo
-                  </button>
-                }
-              </div>
+    <section class="card mb-3">
+      <div class="card-body">
+        <h2 class="h5 card-title">{{ 'watchlist.title' | transloco }}</h2>
+        <p class="text-body-secondary small">
+          {{ 'watchlist.hint' | transloco }}
+          @if (api.mode() === 'github') {
+            @if (api.watchlistEditable()) {
+              {{ 'watchlist.hostedHint' | transloco }}
+            } @else {
+              {{ 'watchlist.readOnlyHint' | transloco }}<a
+                [href]="editUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                >{{ 'watchlist.editLink' | transloco }}</a
+              >{{ 'watchlist.readOnlyHintEnd' | transloco }}
             }
-          </form>
-        } @else {
-          <p class="hint">Scegli un gruppo a sinistra.</p>
+          } @else {
+            {{ 'watchlist.localHint' | transloco }}
+          }
+        </p>
+        @if (api.mode() === 'github' && api.watchlistEditable()) {
+          <div class="row g-2 align-items-end mb-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label" for="wl-password">{{
+                'watchlist.password.label' | transloco
+              }}</label>
+              <input
+                id="wl-password"
+                type="password"
+                class="form-control"
+                autocomplete="current-password"
+                [value]="api.watchlistPassword()"
+                (input)="setPassword($event)"
+                [placeholder]="'watchlist.password.placeholder' | transloco"
+              />
+            </div>
+            <div class="col-auto">
+              <button type="button" class="btn btn-outline-secondary" (click)="api.forgetPassword()">
+                {{ 'watchlist.password.forget' | transloco }}
+              </button>
+            </div>
+          </div>
         }
+        @if (message()) {
+          <div
+            role="alert"
+            class="alert py-2"
+            [class.alert-danger]="isError()"
+            [class.alert-success]="!isError()"
+          >
+            {{ message() }}
+          </div>
+        }
+        <div class="row g-3">
+          <div class="col-12 col-md-4 col-lg-3">
+            @if (api.watchlistEditable()) {
+              <button
+                type="button"
+                class="btn btn-outline-primary btn-sm mb-2 new-group"
+                (click)="add()"
+              >
+                {{ 'watchlist.new' | transloco }}
+              </button>
+            }
+            <div class="list-group groups-list">
+              @for (g of groups(); track $index) {
+                <button
+                  type="button"
+                  class="list-group-item list-group-item-action"
+                  [class.active]="$index === index()"
+                  (click)="select($index)"
+                >
+                  {{ g.name }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="col-12 col-md-8 col-lg-9">
+            @if (draft(); as d) {
+              <form class="d-flex flex-column gap-3" (submit)="$event.preventDefault(); save()">
+                <div>
+                  <label class="form-label" for="wl-name">{{
+                    'watchlist.field.name' | transloco
+                  }}</label>
+                  <input
+                    id="wl-name"
+                    class="form-control"
+                    [value]="d.name"
+                    (input)="set('name', $event)"
+                    [disabled]="!api.watchlistEditable()"
+                  />
+                </div>
+                <div>
+                  <label class="form-label" for="wl-price">{{
+                    'watchlist.field.maxPrice' | transloco
+                  }}</label>
+                  <input
+                    id="wl-price"
+                    class="form-control"
+                    [value]="d.maxPrice"
+                    (input)="set('maxPrice', $event)"
+                    inputmode="numeric"
+                    [disabled]="!api.watchlistEditable()"
+                  />
+                </div>
+                <div>
+                  <label class="form-label" for="wl-queries">{{
+                    'watchlist.field.queries' | transloco
+                  }}</label>
+                  <textarea
+                    id="wl-queries"
+                    class="form-control font-monospace"
+                    rows="4"
+                    [value]="d.queries"
+                    (input)="set('queries', $event)"
+                    [disabled]="!api.watchlistEditable()"
+                  ></textarea>
+                </div>
+                <div>
+                  <label class="form-label" for="wl-must">{{
+                    'watchlist.field.must' | transloco
+                  }}</label>
+                  <textarea
+                    id="wl-must"
+                    class="form-control font-monospace"
+                    rows="3"
+                    [value]="d.must"
+                    (input)="set('must', $event)"
+                    [disabled]="!api.watchlistEditable()"
+                  ></textarea>
+                </div>
+                <div>
+                  <label class="form-label" for="wl-any">{{
+                    'watchlist.field.any' | transloco
+                  }}</label>
+                  <textarea
+                    id="wl-any"
+                    class="form-control font-monospace"
+                    rows="3"
+                    [value]="d.any"
+                    (input)="set('any', $event)"
+                    [disabled]="!api.watchlistEditable()"
+                  ></textarea>
+                </div>
+                <div>
+                  <label class="form-label" for="wl-exclude">{{
+                    'watchlist.field.exclude' | transloco
+                  }}</label>
+                  <textarea
+                    id="wl-exclude"
+                    class="form-control font-monospace"
+                    rows="3"
+                    [value]="d.exclude"
+                    (input)="set('exclude', $event)"
+                    [disabled]="!api.watchlistEditable()"
+                  ></textarea>
+                </div>
+                @if (api.watchlistEditable()) {
+                  <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary" [disabled]="busy()">
+                      {{ 'watchlist.save' | transloco }}
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary"
+                      (click)="select(index())"
+                      [disabled]="busy()"
+                    >
+                      {{ 'watchlist.cancel' | transloco }}
+                    </button>
+                    @if (index() >= 0) {
+                      <button
+                        type="button"
+                        class="btn btn-outline-danger"
+                        (click)="remove()"
+                        [disabled]="busy()"
+                      >
+                        {{ 'watchlist.delete' | transloco }}
+                      </button>
+                    }
+                  </div>
+                }
+              </form>
+            } @else {
+              <p class="text-body-secondary small">{{ 'watchlist.pick' | transloco }}</p>
+            }
+          </div>
+        </div>
       </div>
     </section>
   `,
 })
 export class WatchlistEditor {
   protected readonly api = inject(ApiService);
+  private readonly i18n = inject(TranslocoService);
   protected readonly editUrl = EDIT_WATCHLIST_URL;
 
   protected readonly groups = signal<Group[]>([]);
@@ -162,6 +256,10 @@ export class WatchlistEditor {
     this.select(-1);
   }
 
+  protected setPassword(e: Event): void {
+    this.api.setPassword((e.target as HTMLInputElement).value);
+  }
+
   protected set(field: keyof Draft, e: Event): void {
     const value = (e.target as HTMLInputElement | HTMLTextAreaElement).value;
     this.draft.update((d) => (d ? { ...d, [field]: value } : d));
@@ -169,23 +267,28 @@ export class WatchlistEditor {
 
   protected async save(): Promise<void> {
     const d = this.draft();
-    if (!d || this.api.readOnly()) return;
+    if (!d || !this.api.watchlistEditable()) return;
     const err = validateDraft(d, this.otherNames());
-    if (err) return this.say(err, true);
+    if (err) return this.say(this.i18n.translate(err), true);
     const next = [...this.groups()];
     const group = fromDraft(d);
     const i = this.index();
     if (i >= 0) next[i] = group;
     else next.push(group);
-    await this.push(next, i >= 0 ? i : next.length - 1, `Gruppo "${group.name}" salvato.`);
+    await this.push(next, i >= 0 ? i : next.length - 1, this.i18n.translate('watchlist.saved', { name: group.name }));
   }
 
   protected async remove(): Promise<void> {
     const i = this.index();
     const g = this.groups()[i];
-    if (this.api.readOnly() || !g || !window.confirm(`Eliminare il gruppo "${g.name}"?`)) return;
+    if (
+      !this.api.watchlistEditable() ||
+      !g ||
+      !window.confirm(this.i18n.translate('watchlist.confirmDelete', { name: g.name }))
+    )
+      return;
     const next = this.groups().filter((_, k) => k !== i);
-    await this.push(next, -2, `Gruppo "${g.name}" eliminato.`);
+    await this.push(next, -2, this.i18n.translate('watchlist.deleted', { name: g.name }));
   }
 
   private async push(next: Group[], selectAfter: number, okText: string): Promise<void> {

@@ -48,17 +48,17 @@ export function fromDraft(d: Draft): Group {
 }
 
 /**
- * Controlli di base prima di salvare. Le espressioni regolari NON si controllano qui: sono Python e la
+ * Controlli di base prima di salvare: restituisce la chiave di traduzione dell'errore, o null. Le espressioni regolari NON si controllano qui: sono Python e la
  * sintassi differisce da quella di JavaScript, quindi le verifica il server.
  */
 export function validateDraft(d: Draft, otherNames: string[]): string | null {
   const name = d.name.trim();
-  if (!name) return 'Il nome del gruppo e obbligatorio.';
-  if (otherNames.includes(name)) return 'Esiste gia un gruppo con questo nome.';
-  if (!lines(d.queries).length) return 'Serve almeno una ricerca.';
+  if (!name) return 'watchlist.error.nameRequired';
+  if (otherNames.includes(name)) return 'watchlist.error.nameDuplicate';
+  if (!lines(d.queries).length) return 'watchlist.error.queryRequired';
   if (d.maxPrice.trim() && !/^[1-9]\d*$/.test(d.maxPrice.trim()))
-    return 'Il prezzo massimo deve essere un intero positivo.';
+    return 'watchlist.error.priceInvalid';
   if (!lines(d.must).length && !lines(d.any).length)
-    return 'Serve almeno una regola in "tutte" o "almeno una".';
+    return 'watchlist.error.ruleRequired';
   return null;
 }

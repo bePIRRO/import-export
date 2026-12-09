@@ -107,6 +107,43 @@
       "actions": "Azioni"
     }
   },
+  "watchlist": {
+    "title": "Watchlist",
+    "hint": "Ogni gruppo è un cerchio da cercare. Le regole sono espressioni regolari (Python, senza distinzione fra maiuscole e minuscole) applicate al titolo. Un elenco per riga.",
+    "readOnlyHint": "Qui la watchlist è solo da leggere. Per cambiarla modifica watchlist.json su GitHub (",
+    "editLink": "Modifica watchlist.json",
+    "readOnlyHintEnd": "): lo storico di GitHub fa da copia di sicurezza. Il prossimo giro controlla le regole e si ferma subito se sono sbagliate.",
+    "hostedHint": "Il salvataggio scrive watchlist.json su GitHub con la password: lo storico di GitHub fa da copia di sicurezza. Il prossimo giro controlla le regole e si ferma subito se sono sbagliate.",
+    "localHint": "Prima di ogni salvataggio il server tiene una copia in watchlist.json.bak.",
+    "password": {
+      "label": "Password per salvare",
+      "placeholder": "Password",
+      "forget": "Dimentica password"
+    },
+    "new": "+ Nuovo gruppo",
+    "pick": "Scegli un gruppo a sinistra.",
+    "field": {
+      "name": "Nome",
+      "maxPrice": "Prezzo massimo (¥)",
+      "queries": "Ricerche inviate al sito (una per riga)",
+      "must": "Regole \"tutte\" (must): devono combaciare tutte",
+      "any": "Regole \"almeno una\" (any)",
+      "exclude": "Esclusioni (exclude)"
+    },
+    "save": "Salva",
+    "cancel": "Annulla modifiche",
+    "delete": "Elimina gruppo",
+    "saved": "Gruppo \"{{name}}\" salvato.",
+    "deleted": "Gruppo \"{{name}}\" eliminato.",
+    "confirmDelete": "Eliminare il gruppo \"{{name}}\"?",
+    "error": {
+      "nameRequired": "Il nome del gruppo e obbligatorio.",
+      "nameDuplicate": "Esiste gia un gruppo con questo nome.",
+      "queryRequired": "Serve almeno una ricerca.",
+      "priceInvalid": "Il prezzo massimo deve essere un intero positivo.",
+      "ruleRequired": "Serve almeno una regola in \"tutte\" o \"almeno una\"."
+    }
+  },
   "errors": {
     "apiUnreachable": "API non raggiungibile: avviala sul tuo PC con \"python api.py\".",
     "githubRateLimit": "GitHub non risponde alla richiesta (troppe chiamate in poco tempo?). Riprova fra qualche minuto.",

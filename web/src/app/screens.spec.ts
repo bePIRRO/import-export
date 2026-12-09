@@ -408,25 +408,25 @@ describe('WatchlistEditor', () => {
 
   it('lists the groups and opens one in the form', async () => {
     const { fixture, el } = await render();
-    (el.querySelector('.groups button.link') as HTMLButtonElement).click();
+    (el.querySelector('.list-group button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect((el.querySelector('form input') as HTMLInputElement).value).toBe('BBS RS');
   });
 
   it('blocks saving an invalid group locally, without calling the API', async () => {
     const { fixture, http, el } = await render();
-    (el.querySelector('.groups button.small') as HTMLButtonElement).click(); // nuovo gruppo
+    (el.querySelector('button.btn-outline-primary.new-group') as HTMLButtonElement).click(); // nuovo gruppo
     fixture.detectChanges();
     (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(el.querySelector('.error')?.textContent).toMatch(/nome/i);
+    expect(el.querySelector('.alert-danger')?.textContent).toMatch(/nome/i);
     http.expectNone(`${DEFAULT_API}/api/watchlist`);
   });
 
   it('saves a valid new group with PUT of the whole list', async () => {
     const { fixture, http, el } = await render();
-    (el.querySelector('.groups button.small') as HTMLButtonElement).click();
+    (el.querySelector('button.btn-outline-primary.new-group') as HTMLButtonElement).click();
     fixture.detectChanges();
     const fill = (selector: string, value: string) => {
       const f = el.querySelector(selector) as HTMLInputElement | HTMLTextAreaElement;
@@ -450,12 +450,12 @@ describe('WatchlistEditor', () => {
     req.flush({ ok: true, groups: 2 });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(el.querySelector('.ok')?.textContent).toContain('salvato');
+    expect(el.querySelector('.alert-success')?.textContent).toContain('Gruppo "Rays TE37" salvato.');
   });
 
   it('shows the server error when it refuses the list', async () => {
     const { fixture, http, el } = await render();
-    (el.querySelector('.groups button.link') as HTMLButtonElement).click();
+    (el.querySelector('.list-group button') as HTMLButtonElement).click();
     fixture.detectChanges();
     (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await fixture.whenStable();
@@ -464,6 +464,6 @@ describe('WatchlistEditor', () => {
       .flush({ error: 'regex non valida' }, { status: 400, statusText: 'Bad Request' });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(el.querySelector('.error')?.textContent).toContain('regex non valida');
+    expect(el.querySelector('.alert-danger')?.textContent).toContain('regex non valida');
   });
 });
