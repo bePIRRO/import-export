@@ -1,5 +1,5 @@
 import { Injectable, Signal, computed, signal } from '@angular/core';
-import { Row } from './models';
+import { Row } from '../../core/models';
 import { Favorite, favKey, parseFavorites, toFavorite } from './favorites-util';
 
 const STORAGE_KEY = 'favorites';

@@ -1,4 +1,4 @@
-import { Group } from './models';
+import { Group } from '../../core/models';
 import { emptyDraft, fromDraft, toDraft, validateDraft } from './watchlist-util';
 
 const G: Group = {

@@ -145,7 +145,7 @@
     }
   },
   "errors": {
-    "apiUnreachable": "API non raggiungibile: avviala sul tuo PC con \"python api.py\".",
+    "apiUnreachable": "API non raggiungibile: avviala sul tuo PC con \"python src/api.py\".",
     "githubRateLimit": "GitHub non risponde alla richiesta (troppe chiamate in poco tempo?). Riprova fra qualche minuto.",
     "github": "GitHub: {{message}}",
     "githubUnreachable": "GitHub non raggiungibile.",

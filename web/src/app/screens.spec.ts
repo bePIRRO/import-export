@@ -1,14 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ApiService, DEFAULT_API } from './api.service';
+import { ApiService, DEFAULT_API } from './core/api.service';
 import { App } from './app';
 import { provideTestI18n } from './testing';
-import { Favorites } from './favorites';
-import { FavoritesService } from './favorites.service';
-import { ResultsTable } from './results-table';
-import { RunPanel } from './run-panel';
-import { WatchlistEditor } from './watchlist-editor';
+import { Favorites } from './features/favorites/favorites';
+import { FavoritesService } from './features/favorites/favorites.service';
+import { ResultsTable } from './features/results/results-table';
+import { RunPanel } from './features/run/run-panel';
+import { WatchlistEditor } from './features/watchlist/watchlist-editor';
 
 const ROWS = [
   {
@@ -83,7 +83,7 @@ describe('App shell', () => {
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('API locale non raggiungibile');
-    expect(text).toContain('python api.py');
+    expect(text).toContain('python src/api.py');
   });
 
   it('hides the help once connected', async () => {
@@ -321,7 +321,9 @@ describe('Favorites', () => {
     await fav.whenStable();
     fav.detectChanges();
     expect(api.connected()).toBe(true);
-    expect((fav.nativeElement as HTMLElement).querySelector('.badge.text-bg-warning')).not.toBeNull();
+    expect(
+      (fav.nativeElement as HTMLElement).querySelector('.badge.text-bg-warning'),
+    ).not.toBeNull();
   });
 
   it('no badge when the latest results are empty (not loaded yet)', async () => {
@@ -462,7 +464,9 @@ describe('WatchlistEditor', () => {
     req.flush({ ok: true, groups: 2 });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(el.querySelector('.alert-success')?.textContent).toContain('Gruppo "Rays TE37" salvato.');
+    expect(el.querySelector('.alert-success')?.textContent).toContain(
+      'Gruppo "Rays TE37" salvato.',
+    );
   });
 
   it('shows the server error when it refuses the list', async () => {

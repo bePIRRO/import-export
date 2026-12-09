@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService, DEFAULT_API, PasswordRequiredError, isValidApiUrl } from './api.service';
 import { GH_API, WORKER_URL_TOKEN } from './github.config';
 import { WorkerError } from './github.service';
-import { provideTestI18n } from './testing';
+import { provideTestI18n } from '../testing';
 
 const WORKER = 'https://w.example.workers.dev';
 
@@ -245,7 +245,9 @@ describe('ApiService', () => {
   });
 
   it('a non-HTTP error shows a generic Italian text, not the engine message', () => {
-    expect(api.errorMessage(new SyntaxError('Unexpected token < in JSON'))).toBe('Errore imprevisto. Riprova.');
+    expect(api.errorMessage(new SyntaxError('Unexpected token < in JSON'))).toBe(
+      'Errore imprevisto. Riprova.',
+    );
   });
 
   it('forgetPassword clears the password', () => {

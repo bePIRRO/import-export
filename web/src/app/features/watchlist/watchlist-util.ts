@@ -1,4 +1,4 @@
-import { Group } from './models';
+import { Group } from '../../core/models';
 
 /** Versione "da modulo" di un gruppo: ogni lista e' un testo con un elemento per riga. */
 export interface Draft {

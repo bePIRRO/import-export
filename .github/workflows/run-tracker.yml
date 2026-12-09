@@ -37,6 +37,8 @@ jobs:
       - run: pip install requests beautifulsoup4
 
       - name: Validate watchlist
+        env:
+          PYTHONPATH: src
         run: |
           python - <<'EOF'
           import json, sys, api
@@ -62,7 +64,7 @@ jobs:
           [[ "$PLATFORMS" =~ ^[a-z,]+$ ]] || { echo "platforms non valido"; exit 2; }
           [[ "$WORKERS" =~ ^[1-4]$ ]] || { echo "workers non valido"; exit 2; }
           set +e
-          PYTHONIOENCODING=utf-8 python tracker.py --platforms "$PLATFORMS" --workers "$WORKERS" > run.log 2>&1
+          PYTHONIOENCODING=utf-8 python src/tracker.py --platforms "$PLATFORMS" --workers "$WORKERS" > run.log 2>&1
           echo "code=$?" >> "$GITHUB_OUTPUT"
           tail -n 40 run.log
 
@@ -72,7 +74,7 @@ jobs:
           CODE: ${{ steps.run.outputs.code }}
           RUN_ID: ${{ github.run_id }}
         run: |
-          python export_results.py databranch run.log "$CODE" "$RUN_ID"
+          python src/export_results.py databranch run.log "$CODE" "$RUN_ID"
           for f in risultati.csv seen.json results_cache.json; do
             if [ -f "$f" ]; then cp "$f" databranch/; fi
           done

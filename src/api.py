@@ -4,7 +4,7 @@
 Solo libreria standard (piu' requests, gia' usata dal tracker). Ascolta SOLO su 127.0.0.1.
 Il tracker gira come processo separato (tracker.py): le sue regole di prudenza restano quelle della riga di comando.
 
-    python api.py            # http://127.0.0.1:8765
+    python src/api.py            # http://127.0.0.1:8765
 """
 import argparse
 import csv
@@ -23,10 +23,10 @@ import requests
 
 import tracker
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parent.parent  # radice del repo: qui stanno watchlist.json e risultati.csv
 WATCHLIST = BASE / "watchlist.json"
 OUT_CSV = BASE / "risultati.csv"
-TRACKER_CMD = [sys.executable, "-X", "utf8", str(BASE / "tracker.py")]
+TRACKER_CMD = [sys.executable, "-X", "utf8", str(Path(__file__).resolve().parent / "tracker.py")]
 
 ALLOWED_ORIGINS = {"https://bepirro.github.io", "http://localhost:4200", "http://127.0.0.1:4200"}
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}

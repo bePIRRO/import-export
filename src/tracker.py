@@ -4,11 +4,11 @@ Tracker usato giapponese v3 - Yahoo Auctions, PayPayフリマ, Rakuma (+ link ma
 
 USO (sul tuo computer):
     pip install requests beautifulsoup4
-    python tracker.py                      # scansione completa -> report.html + risultati.csv
-    python tracker.py --platforms yahoo    # solo Yahoo Auctions
-    python tracker.py --verify             # apre ogni NUOVA asta Yahoo e ricontrolla il titolo reale
-    python tracker.py --debug              # salva l'HTML grezzo in debug/ per capire perché non trova nulla
-    python tracker.py --workers 4          # meno richieste in parallelo (più cauto)
+    python src/tracker.py                      # scansione completa -> report.html + risultati.csv
+    python src/tracker.py --platforms yahoo    # solo Yahoo Auctions
+    python src/tracker.py --verify             # apre ogni NUOVA asta Yahoo e ricontrolla il titolo reale
+    python src/tracker.py --debug              # salva l'HTML grezzo in debug/ per capire perché non trova nulla
+    python src/tracker.py --workers 4          # meno richieste in parallelo (più cauto)
 
 Output: UN solo report (report.html, con una sezione a tendina per ogni gruppo) + risultati.csv.
 Controllo coerenza: ogni gruppo ha regole (marca/modello) che il TITOLO deve soddisfare. Le inserzioni
@@ -46,7 +46,7 @@ try:  # evita i caratteri giapponesi illeggibili sulla console Windows
 except Exception:
     pass
 
-BASE = Path(__file__).parent
+BASE = Path(__file__).resolve().parent.parent  # radice del repo: qui stanno watchlist.json e i file dei risultati
 WATCHLIST = BASE / "watchlist.json"
 SEEN = BASE / "seen.json"
 OUT_CSV = BASE / "risultati.csv"

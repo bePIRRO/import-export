@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Dopo un giro del tracker su GitHub Actions: risultati.csv -> results.json e log -> run.json.
 
-Uso (dal workflow):  python export_results.py OUT_DIR LOG_FILE EXIT_CODE [RUN_ID]
+Uso (dal workflow):  python src/export_results.py OUT_DIR LOG_FILE EXIT_CODE [RUN_ID]
 La web app legge results.json e run.json dal branch `data`.
 """
 import json

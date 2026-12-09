@@ -1,10 +1,10 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ApiService } from './api.service';
-import { Favorites } from './favorites';
-import { ResultsTable } from './results-table';
-import { RunPanel } from './run-panel';
-import { WatchlistEditor } from './watchlist-editor';
+import { ApiService } from './core/api.service';
+import { Favorites } from './features/favorites/favorites';
+import { ResultsTable } from './features/results/results-table';
+import { RunPanel } from './features/run/run-panel';
+import { WatchlistEditor } from './features/watchlist/watchlist-editor';
 
 type Tab = 'run' | 'results' | 'favorites' | 'watchlist';
 
@@ -58,7 +58,7 @@ type Tab = 'run' | 'results' | 'favorites' | 'watchlist';
               <strong>{{ 'shell.localUnreachableBold' | transloco }}</strong
               >{{ 'shell.localUnreachableOutro' | transloco }}
             </p>
-            <pre>python api.py</pre>
+            <pre>python src/api.py</pre>
             <p class="text-body-secondary small mb-0">
               {{ 'shell.localUnreachableHint' | transloco }}
             </p>

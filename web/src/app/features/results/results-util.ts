@@ -1,4 +1,4 @@
-import { Row } from './models';
+import { Row } from '../../core/models';
 
 export type View = 'coerenti' | 'verificare' | 'tutti';
 export type SortKey = 'nuovo' | 'sito' | 'gruppo' | 'titolo' | 'prezzo_jpy' | 'eur';

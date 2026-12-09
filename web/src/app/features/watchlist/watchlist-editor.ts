@@ -1,8 +1,8 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
-import { ApiService } from './api.service';
-import { EDIT_WATCHLIST_URL } from './github.config';
-import { Group } from './models';
+import { ApiService } from '../../core/api.service';
+import { EDIT_WATCHLIST_URL } from '../../core/github.config';
+import { Group } from '../../core/models';
 import { Draft, emptyDraft, fromDraft, toDraft, validateDraft } from './watchlist-util';
 
 @Component({

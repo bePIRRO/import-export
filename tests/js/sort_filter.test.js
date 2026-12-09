@@ -9,7 +9,7 @@ const { execFileSync } = require("child_process");
 const root = path.resolve(__dirname, "..", "..");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tracker-js-"));
 const py = process.env.PYTHON || "python";
-execFileSync(py, ["-m", "tests.make_report", tmp], { cwd: root, stdio: "pipe" });
+execFileSync(py, ["-m", "tests.make_report", tmp], { cwd: root, stdio: "pipe", env: { ...process.env, PYTHONPATH: path.join(root, "src") } });
 const html = fs.readFileSync(path.join(tmp, "report.html"), "utf-8");
 
 const dom = new JSDOM(html, { runScripts: "dangerously" });

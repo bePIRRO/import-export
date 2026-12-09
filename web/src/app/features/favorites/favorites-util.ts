@@ -1,4 +1,4 @@
-import { Row } from './models';
+import { Row } from '../../core/models';
 
 export interface Favorite {
   key: string;

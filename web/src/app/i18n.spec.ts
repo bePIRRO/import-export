@@ -49,7 +49,7 @@ describe('i18n', () => {
   });
 
   it('every key returned by validateDraft resolves in it.json', () => {
-    const text = readFileSync(join(SRC, 'watchlist-util.ts'), 'utf8');
+    const text = readFileSync(join(SRC, 'features', 'watchlist', 'watchlist-util.ts'), 'utf8');
     const keys = [...text.matchAll(/return '(watchlist\.error\.[A-Za-z]+)'/g)].map((m) => m[1]);
     expect(keys.length).toBeGreaterThanOrEqual(5);
     for (const k of keys) expect(typeof resolveKey(it_, k), k).toBe('string');

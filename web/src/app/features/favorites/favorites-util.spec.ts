@@ -1,4 +1,4 @@
-import { Row } from './models';
+import { Row } from '../../core/models';
 import { favKey, parseFavorites, toFavorite } from './favorites-util';
 
 const ROW: Row = {

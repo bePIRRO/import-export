@@ -1,9 +1,9 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ApiService } from './api.service';
-import { favKey } from './favorites-util';
-import { FavoritesService } from './favorites.service';
-import { Row } from './models';
+import { ApiService } from '../../core/api.service';
+import { favKey } from '../favorites/favorites-util';
+import { FavoritesService } from '../favorites/favorites.service';
+import { Row } from '../../core/models';
 import { Filter, SortKey, View, filterRows, groupNames, pageOf, sortRows } from './results-util';
 
 const PAGE_SIZE = 100;

@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
-import { provideI18n } from './i18n';
+import { provideI18n } from './core/i18n';
 
 export const appConfig: ApplicationConfig = {
   providers: [

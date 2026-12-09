@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ApiService } from './api.service';
+import { ApiService } from './core/api.service';
 import { App } from './app';
 import {
   EDIT_WATCHLIST_URL,
@@ -9,12 +9,12 @@ import {
   GH_PLATFORMS,
   GH_RAW,
   RUN_WORKFLOW_URL,
-} from './github.config';
-import { WORKER_URL_TOKEN } from './github.config';
+} from './core/github.config';
+import { WORKER_URL_TOKEN } from './core/github.config';
 import { provideTestI18n } from './testing';
-import { ResultsTable } from './results-table';
-import { RunPanel } from './run-panel';
-import { WatchlistEditor } from './watchlist-editor';
+import { ResultsTable } from './features/results/results-table';
+import { RunPanel } from './features/run/run-panel';
+import { WatchlistEditor } from './features/watchlist/watchlist-editor';
 
 const RUNS = `${GH_API}/actions/workflows/run-tracker.yml/runs?per_page=1`;
 const CONTENTS = `${GH_API}/contents/watchlist.json?ref=main`;
@@ -53,7 +53,7 @@ describe('Hosted mode: app shell', () => {
     expect(el.querySelector('input.token')).toBeNull();
     expect(texts(el, '.conn button').some((t) => t.includes('Salva token'))).toBe(false);
     expect(el.querySelector('header')?.textContent).not.toMatch(/token/i);
-    expect(el.textContent).not.toContain('python api.py');
+    expect(el.textContent).not.toContain('python src/api.py');
     expect(el.textContent).toContain('connesso');
   });
 

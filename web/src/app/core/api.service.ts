@@ -109,8 +109,7 @@ export class ApiService {
 
   /** Ritorna un messaggio d'errore, oppure null se l'indirizzo e' stato accettato. */
   setBaseUrl(url: string): string | null {
-    if (!isValidApiUrl(url))
-      return this.i18n.translate('errors.localUrl');
+    if (!isValidApiUrl(url)) return this.i18n.translate('errors.localUrl');
     const clean = url.trim().replace(/\/+$/, '');
     this.baseUrl.set(clean);
     try {
@@ -188,7 +187,8 @@ export class ApiService {
       if (e.status === 401) return t('errors.badPassword');
       if (e.status === 409) return t('errors.conflict');
       if (e.status === 0) return t('errors.workerUnreachable');
-      if (e.status === 400 || e.status === 413 || e.status === 422) return t('errors.workerInvalid');
+      if (e.status === 400 || e.status === 413 || e.status === 422)
+        return t('errors.workerInvalid');
       if (e.status === 500) return t('errors.workerConfig');
       if (e.status === 502) return t('errors.workerGithub');
       return t('errors.http', { status: e.status });

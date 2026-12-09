@@ -121,7 +121,9 @@ describe('GithubService', () => {
   it('reads the watchlist from main and decodes it', async () => {
     const groups = [{ name: 'ワーク', queries: ['q'], must: ['x'] }];
     const p = gh.watchlist();
-    const req = http.expectOne((r) => r.url.startsWith(`${GH_API}/contents/watchlist.json?ref=main&t=`));
+    const req = http.expectOne((r) =>
+      r.url.startsWith(`${GH_API}/contents/watchlist.json?ref=main&t=`),
+    );
     req.flush({ content: b64(JSON.stringify(groups)), sha: 'abc1234' });
     expect(await p).toEqual(groups);
   });

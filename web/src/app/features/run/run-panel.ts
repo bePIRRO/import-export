@@ -1,8 +1,8 @@
 import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ApiService } from './api.service';
-import { RUN_WORKFLOW_URL } from './github.config';
-import { RunStatus } from './models';
+import { ApiService } from '../../core/api.service';
+import { RUN_WORKFLOW_URL } from '../../core/github.config';
+import { RunStatus } from '../../core/models';
 
 @Component({
   selector: 'app-run-panel',

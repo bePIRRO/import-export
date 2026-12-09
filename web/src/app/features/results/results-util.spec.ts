@@ -1,4 +1,4 @@
-import { Row } from './models';
+import { Row } from '../../core/models';
 import { filterRows, groupNames, pageOf, sortRows } from './results-util';
 
 const row = (o: Partial<Row>): Row => ({

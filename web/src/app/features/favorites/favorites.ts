@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ApiService } from './api.service';
-import { sortRows } from './results-util';
+import { ApiService } from '../../core/api.service';
+import { sortRows } from '../results/results-util';
 import { favKey } from './favorites-util';
 import { FavoritesService } from './favorites.service';
 
@@ -55,7 +55,9 @@ import { FavoritesService } from './favorites.service';
                     f.titolo || f.url
                   }}</a>
                   @if (isGone(f.key)) {
-                    <span class="badge text-bg-warning ms-2">{{ 'favorites.gone' | transloco }}</span>
+                    <span class="badge text-bg-warning ms-2">{{
+                      'favorites.gone' | transloco
+                    }}</span>
                   }
                 </td>
                 <td class="text-end">{{ f.prezzo_jpy ?? '' }}</td>
