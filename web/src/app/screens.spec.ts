@@ -184,7 +184,7 @@ describe('ResultsTable', () => {
     const { el } = await render();
     const rows = el.querySelectorAll('tbody tr');
     expect(rows.length).toBe(2);
-    expect(rows[0].classList.contains('new')).toBe(true); // i nuovi vengono prima
+    expect(rows[0].classList.contains('table-success')).toBe(true); // i nuovi vengono prima
     expect(rows[0].textContent).toContain('NUOVO');
     expect(el.textContent).toContain('2 risultati (1 nuovi)');
   });
@@ -198,6 +198,43 @@ describe('ResultsTable', () => {
     fixture.detectChanges();
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
     expect(el.querySelector('tbody')?.textContent).toContain('RAYS TE37');
+  });
+
+  it('results table has no Verif. column', async () => {
+    const { el } = await render();
+    const heads = [...el.querySelectorAll('thead th')].map((th) => th.textContent?.trim());
+    expect(heads.slice(0, 6)).toEqual(['Nuovo ▼', 'Sito', 'Cerchio', 'Titolo', 'Prezzo ¥', '≈ €']);
+    expect(heads.length).toBe(7);
+    expect(heads.join('|')).not.toContain('Verif.');
+    expect(el.querySelector('table.table.table-hover.align-middle')).not.toBeNull();
+    expect(el.querySelector('.table-responsive')).not.toBeNull();
+    expect(el.querySelector('tbody .badge.text-bg-success')?.textContent).toContain('NUOVO');
+  });
+
+  it('empty row text is translated', async () => {
+    const { fixture, el } = await render();
+    const input = el.querySelector('input[type=search]') as HTMLInputElement;
+    input.value = 'zzzz-nessuno';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('tbody')?.textContent).toContain('Nessun risultato.');
+    expect(el.textContent).toContain('Pagina 1 di 1');
+  });
+
+  it('null price renders an empty cell', async () => {
+    const { fixture, el } = await render();
+    const sel = el.querySelector('select') as HTMLSelectElement;
+    sel.value = 'tutti';
+    sel.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const row = [...el.querySelectorAll('tbody tr')].find((tr) =>
+      tr.textContent?.includes('Cerchio sconosciuto'),
+    ) as HTMLElement;
+    const cells = row.querySelectorAll('td');
+    expect(cells[4].textContent?.trim()).toBe('');
+    expect(cells[5].textContent?.trim()).toBe('');
   });
 
   it('links open in a new tab without leaking the opener', async () => {

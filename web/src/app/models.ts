@@ -10,7 +10,7 @@ export interface Row {
   eur: number | null;
   url: string;
   trovato_con: string[];
-  verifica: string;
+  verifica?: string;
 }
 
 export interface Results {

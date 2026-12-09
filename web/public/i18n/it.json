@@ -53,5 +53,35 @@
       "ok": "OK (HTTP 200, {{items}} oggetti)",
       "problem": "Problema: {{status}} - meglio aspettare"
     }
+  },
+  "results": {
+    "title": "Risultati",
+    "view": {
+      "coerenti": "Coerenti con un gruppo",
+      "verificare": "Da verificare",
+      "tutti": "Tutti"
+    },
+    "allSites": "Tutti i siti",
+    "allGroups": "Tutti i cerchi",
+    "filterPlaceholder": "Filtra per testo (es. 17インチ, 114.3)",
+    "onlyNew": "Solo nuovi",
+    "reload": "Ricarica",
+    "count": "{{count}} risultati ({{newCount}} nuovi)",
+    "updated": "file aggiornato {{when}}",
+    "empty": "Nessun risultato.",
+    "prev": "Prec.",
+    "next": "Succ.",
+    "pageOf": "Pagina {{page}} di {{pages}}",
+    "newBadge": "NUOVO",
+    "col": {
+      "new": "Nuovo",
+      "site": "Sito",
+      "group": "Cerchio",
+      "title": "Titolo",
+      "priceJpy": "Prezzo ¥",
+      "priceEur": "≈ €",
+      "foundBy": "Trovato cercando",
+      "favorite": "Preferito"
+    }
   }
 }

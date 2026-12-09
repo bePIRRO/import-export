@@ -79,42 +79,6 @@ pre {
   font-size: 12px;
   border-radius: 4px;
 }
-table {
-  border-collapse: collapse;
-  width: 100%;
-}
-td,
-th {
-  border: 1px solid #ddd;
-  padding: 4px 6px;
-  font-size: 13px;
-}
-th {
-  background: #1f3864;
-  color: #fff;
-  cursor: pointer;
-  user-select: none;
-  text-align: left;
-}
-tr.new {
-  background: #e6ffe6;
-}
-.n {
-  color: #c00;
-  font-weight: bold;
-}
-.num {
-  text-align: right;
-}
-.c {
-  text-align: center;
-}
-.filters input[type='search'] {
-  min-width: 260px;
-}
-.pager {
-  justify-content: center;
-}
 .editor {
   display: grid;
   grid-template-columns: 230px 1fr;
