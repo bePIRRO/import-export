@@ -47,6 +47,11 @@ describe("validateWatchlist", () => {
       expect(validateWatchlist([{ ...ok(), [f]: [1] }])).not.toBeNull();
     }
   });
+  it("rejects explicit null rule fields", () => {
+    for (const f of ["must", "any", "exclude"]) {
+      expect(validateWatchlist([{ ...ok(), [f]: null }])).not.toBeNull();
+    }
+  });
   it("rejects empty must and any", () => {
     expect(validateWatchlist([{ name: "A", queries: ["q"] }])).not.toBeNull();
     expect(validateWatchlist([{ name: "A", queries: ["q"], must: [], any: [] }])).not.toBeNull();

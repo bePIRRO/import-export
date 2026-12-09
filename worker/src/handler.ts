@@ -5,7 +5,6 @@ export type Env = { APP_PASSWORD: string; GITHUB_TOKEN: string };
 const ALLOWED_ORIGINS = new Set([
   "https://bepirro.github.io",
   "http://localhost:4200",
-  "http://127.0.0.1:4200",
 ]);
 const MAX_BODY_BYTES = 64 * 1024;
 const FILE_URL = "https://api.github.com/repos/bePIRRO/import-export/contents/watchlist.json";

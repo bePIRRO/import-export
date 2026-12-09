@@ -27,7 +27,7 @@ export function validateWatchlist(data: unknown): string | null {
       return `${where}: 'max_price_jpy' must be a positive integer.`;
     }
     for (const field of ["must", "any", "exclude"]) {
-      const v = g[field] ?? [];
+      const v = field in g ? g[field] : [];
       if (!Array.isArray(v) || !v.every((x) => typeof x === "string" && x !== "")) {
         return `${where}: '${field}' must be a list of strings.`;
       }

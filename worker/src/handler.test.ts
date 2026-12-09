@@ -32,6 +32,12 @@ describe("handle", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
     expect(calls.length).toBe(0);
   });
+  it("rejects the 127.0.0.1:4200 origin with 403", async () => {
+    const { fn, calls } = fakeFetch([]);
+    const res = await handle(put(JSON.stringify(GOOD), { Origin: "http://127.0.0.1:4200" }), ENV, fn);
+    expect(res.status).toBe(403);
+    expect(calls.length).toBe(0);
+  });
   it("rejects a missing origin with 403", async () => {
     const { fn } = fakeFetch([]);
     const req = new Request("https://w.example/watchlist", {
