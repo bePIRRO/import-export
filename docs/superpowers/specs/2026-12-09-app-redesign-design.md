@@ -1,6 +1,6 @@
 # Web app redesign: Bootstrap look, favorites, translations, hosted watchlist editing
 
-Date: 2026-12-09. Status: draft, waiting for approval.
+Date: 2026-12-09. Status: implemented.
 
 This partly supersedes [2026-12-08-remove-github-token-design.md](2026-12-08-remove-github-token-design.md): that design made hosted mode read-only. This one lets the hosted site save the watchlist through a small backend, without any token in the browser.
 
@@ -43,7 +43,7 @@ The owner asked whether a GitHub secret could work, or whether a backend is bett
 - It then commits `watchlist.json` to `main` through the GitHub Contents API, using a fine-grained token stored as Worker secret `GITHUB_TOKEN`, limited to this repository with Contents read/write. Git history is the backup.
 - Reading the watchlist stays as it is today (GitHub API, no backend).
 - Setup the owner must do by hand: create the Cloudflare account and deploy the Worker (`wrangler deploy`), create the fine-grained token, set both Worker secrets, put the Worker URL in `web/src/app/github.config.ts`. The assistant writes the Worker, its tests and exact steps, but cannot do these.
-- To check during build: a commit to `main` may trigger `pages.yml` (tests, build, deploy). If so, add a paths filter so a watchlist save does not redeploy the site.
+- `pages.yml` already filters on `web/**` (and its own file), so a watchlist save to `main` does not redeploy the site.
 
 ### App behavior for the watchlist
 

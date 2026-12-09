@@ -48,6 +48,13 @@ describe('i18n', () => {
     expect(missing).toEqual([]);
   });
 
+  it('every key returned by validateDraft resolves in it.json', () => {
+    const text = readFileSync(join(SRC, 'watchlist-util.ts'), 'utf8');
+    const keys = [...text.matchAll(/return '(watchlist\.error\.[A-Za-z]+)'/g)].map((m) => m[1]);
+    expect(keys.length).toBeGreaterThanOrEqual(5);
+    for (const k of keys) expect(typeof resolveKey(it_, k), k).toBe('string');
+  });
+
   it('it.json has no empty values', () => {
     const empty = leaves(it_).filter(([, v]) => typeof v !== 'string' || v.trim() === '');
     expect(empty).toEqual([]);
