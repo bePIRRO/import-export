@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiService } from './api.service';
+import { Favorites } from './favorites';
 import { ResultsTable } from './results-table';
 import { RunPanel } from './run-panel';
 import { WatchlistEditor } from './watchlist-editor';
@@ -9,7 +10,7 @@ type Tab = 'run' | 'results' | 'favorites' | 'watchlist';
 
 @Component({
   selector: 'app-root',
-  imports: [RunPanel, ResultsTable, WatchlistEditor, TranslocoPipe],
+  imports: [RunPanel, ResultsTable, Favorites, WatchlistEditor, TranslocoPipe],
   template: `
     <header class="navbar bg-body-tertiary border-bottom mb-3 px-3 flex-wrap gap-2">
       <h1 class="navbar-brand fs-4 mb-0">{{ 'common.appTitle' | transloco }}</h1>
@@ -92,6 +93,14 @@ type Tab = 'run' | 'results' | 'favorites' | 'watchlist';
       <button
         type="button"
         class="nav-link"
+        [class.active]="tab() === 'favorites'"
+        (click)="tab.set('favorites')"
+      >
+        {{ 'nav.favorites' | transloco }}
+      </button>
+      <button
+        type="button"
+        class="nav-link"
         [class.active]="tab() === 'watchlist'"
         (click)="tab.set('watchlist')"
       >
@@ -105,6 +114,9 @@ type Tab = 'run' | 'results' | 'favorites' | 'watchlist';
       }
       @case ('results') {
         <app-results-table />
+      }
+      @case ('favorites') {
+        <app-favorites />
       }
       @case ('watchlist') {
         <app-watchlist-editor />

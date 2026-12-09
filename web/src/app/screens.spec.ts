@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { ApiService, DEFAULT_API } from './api.service';
 import { App } from './app';
 import { provideTestI18n } from './testing';
+import { Favorites } from './favorites';
+import { FavoritesService } from './favorites.service';
 import { ResultsTable } from './results-table';
 import { RunPanel } from './run-panel';
 import { WatchlistEditor } from './watchlist-editor';
@@ -242,6 +244,121 @@ describe('ResultsTable', () => {
     const a = el.querySelector('tbody a') as HTMLAnchorElement;
     expect(a.target).toBe('_blank');
     expect(a.rel).toContain('noopener');
+  });
+});
+
+describe('Favorites', () => {
+  async function renderTable() {
+    const { api, http } = setup();
+    api.connected.set(true);
+    const fixture = TestBed.createComponent(ResultsTable);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http
+      .expectOne(`${DEFAULT_API}/api/results`)
+      .flush({ rows: ROWS, updated: '2026-12-07T10:00:00' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  async function renderFavorites(rows: unknown[] | null) {
+    const { api, http } = setup();
+    api.connected.set(true);
+    return { api, http, rows };
+  }
+
+  it('star click adds a favorite and the Preferiti tab lists it', async () => {
+    const { fixture, el } = await renderTable();
+    const star = el.querySelector('tbody button.btn.btn-link') as HTMLButtonElement;
+    expect(star.getAttribute('aria-pressed')).toBe('false');
+    expect(star.getAttribute('aria-label')).toBe('Aggiungi ai preferiti');
+    star.click();
+    fixture.detectChanges();
+    expect(star.getAttribute('aria-pressed')).toBe('true');
+    expect(star.getAttribute('aria-label')).toBe('Togli dai preferiti');
+    expect(star.querySelector('svg')).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem('favorites') ?? '{}')).toHaveProperty(
+      'Yahoo Auctions:https://example.com/1',
+    );
+
+    const fav = TestBed.createComponent(Favorites);
+    fav.detectChanges();
+    await fav.whenStable();
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${DEFAULT_API}/api/results`)
+      .flush({ rows: ROWS, updated: null });
+    await fav.whenStable();
+    fav.detectChanges();
+    const fel = fav.nativeElement as HTMLElement;
+    expect(fel.querySelectorAll('tbody tr').length).toBe(1);
+    expect(fel.querySelector('tbody')?.textContent).toContain('BBS RS 17インチ');
+    expect(fel.querySelector('.badge.text-bg-warning')).toBeNull();
+    expect(fel.textContent).toContain('solo in questo browser');
+  });
+
+  it('clicking the star again removes it', async () => {
+    const { fixture, el } = await renderTable();
+    const star = el.querySelector('tbody button.btn.btn-link') as HTMLButtonElement;
+    star.click();
+    fixture.detectChanges();
+    star.click();
+    fixture.detectChanges();
+    expect(star.getAttribute('aria-pressed')).toBe('false');
+    expect(TestBed.inject(FavoritesService).items().length).toBe(0);
+  });
+
+  it('favorite missing from latest results shows the gone badge', async () => {
+    const { api, http } = await renderFavorites(null);
+    TestBed.inject(FavoritesService).toggle({
+      ...ROWS[0],
+      url: 'https://example.com/gone',
+    });
+    const fav = TestBed.createComponent(Favorites);
+    fav.detectChanges();
+    await fav.whenStable();
+    http.expectOne(`${DEFAULT_API}/api/results`).flush({ rows: ROWS, updated: null });
+    await fav.whenStable();
+    fav.detectChanges();
+    expect(api.connected()).toBe(true);
+    expect((fav.nativeElement as HTMLElement).querySelector('.badge.text-bg-warning')).not.toBeNull();
+  });
+
+  it('no badge and no crash when the results load fails', async () => {
+    const { http } = await renderFavorites(null);
+    TestBed.inject(FavoritesService).toggle(ROWS[0]);
+    const fav = TestBed.createComponent(Favorites);
+    fav.detectChanges();
+    await fav.whenStable();
+    http.expectOne(`${DEFAULT_API}/api/results`).error(new ProgressEvent('error'));
+    await fav.whenStable();
+    fav.detectChanges();
+    const el = fav.nativeElement as HTMLElement;
+    expect(el.querySelector('.badge.text-bg-warning')).toBeNull();
+    expect(el.querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('service works when localStorage throws', () => {
+    localStorage.clear();
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    try {
+      TestBed.configureTestingModule({});
+      const svc = TestBed.inject(FavoritesService);
+      expect(svc.items()).toEqual([]);
+      svc.toggle(ROWS[0]);
+      expect(svc.items().length).toBe(1);
+      expect(svc.has('Yahoo Auctions:https://example.com/1')).toBe(true);
+      svc.remove('Yahoo Auctions:https://example.com/1');
+      expect(svc.items().length).toBe(0);
+    } finally {
+      get.mockRestore();
+      set.mockRestore();
+    }
   });
 });
 

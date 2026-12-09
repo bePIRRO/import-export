@@ -82,6 +82,29 @@
       "priceEur": "≈ €",
       "foundBy": "Trovato cercando",
       "favorite": "Preferito"
+    },
+    "favorite": {
+      "add": "Aggiungi ai preferiti",
+      "remove": "Togli dai preferiti"
+    }
+  },
+  "favorites": {
+    "title": "Preferiti",
+    "note": "I preferiti sono salvati solo in questo browser: se cancelli i dati di navigazione, si perdono.",
+    "filterPlaceholder": "Filtra per testo",
+    "count": "{{count}} preferiti",
+    "empty": "Nessun preferito. Premi la stella in una riga dei risultati per salvarlo qui.",
+    "gone": "non più nei risultati",
+    "open": "Apri",
+    "remove": "Rimuovi",
+    "col": {
+      "site": "Sito",
+      "group": "Cerchio",
+      "title": "Titolo",
+      "priceJpy": "Prezzo ¥",
+      "priceEur": "≈ €",
+      "saved": "Salvato",
+      "actions": "Azioni"
     }
   }
 }
