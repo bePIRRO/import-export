@@ -14,7 +14,7 @@ const enc = new TextEncoder();
 function cors(origin: string): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, If-Match",
     "Access-Control-Allow-Methods": "PUT, OPTIONS",
     Vary: "Origin",
   };
@@ -88,18 +88,19 @@ export async function handle(req: Request, env: Env, fetchFn: typeof fetch): Pro
   const problem = validateWatchlist(data);
   if (problem) return json(422, { error: problem }, origin);
 
+  const sha = req.headers.get("If-Match")?.trim() ?? "";
+  if (!/^[0-9a-f]{7,64}$/i.test(sha)) return json(400, { error: "Missing or invalid If-Match sha." }, origin);
+
   const gh = {
     Authorization: `Bearer ${env.GITHUB_TOKEN}`,
     Accept: "application/vnd.github+json",
     "User-Agent": "import-export-watchlist-worker",
     "X-GitHub-Api-Version": "2022-11-28",
   };
+  let newSha: string | null = null;
   try {
-    const cur = await fetchFn(`${FILE_URL}?ref=main`, { headers: gh });
-    if (!cur.ok) return json(502, { error: `GitHub read failed (${cur.status}).` }, origin);
-    const sha = ((await cur.json()) as { sha?: unknown }).sha;
-    if (typeof sha !== "string" || !sha) return json(502, { error: "GitHub gave no file sha." }, origin);
-
+    // The client sends the sha of the file version it edited. GitHub rejects the
+    // commit (409) if the file changed since, so a stale editor cannot overwrite it.
     const put = await fetchFn(FILE_URL, {
       method: "PUT",
       headers: { ...gh, "Content-Type": "application/json" },
@@ -114,8 +115,10 @@ export async function handle(req: Request, env: Env, fetchFn: typeof fetch): Pro
       return json(409, { error: "The file changed on GitHub. Reload and try again." }, origin);
     }
     if (!put.ok) return json(502, { error: `GitHub write failed (${put.status}).` }, origin);
+    const written = ((await put.json().catch(() => ({}))) as { content?: { sha?: unknown } }).content?.sha;
+    if (typeof written === "string" && written) newSha = written;
   } catch {
     return json(502, { error: "Could not reach GitHub." }, origin);
   }
-  return json(200, { ok: true }, origin);
+  return json(200, { ok: true, sha: newSha }, origin);
 }

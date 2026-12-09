@@ -154,6 +154,10 @@
     "passwordRequired": "Inserisci la password per salvare la watchlist.",
     "workerUnreachable": "Servizio di salvataggio non raggiungibile. Controlla la connessione e riprova.",
     "conflict": "La watchlist è stata modificata nel frattempo. Ricarica la pagina e rifai la modifica.",
+    "workerInvalid": "Il servizio di salvataggio ha rifiutato la watchlist. Ricarica la pagina e controlla i campi.",
+    "workerConfig": "Il servizio di salvataggio non è configurato bene. Controlla le impostazioni del Worker.",
+    "workerGithub": "Il servizio di salvataggio non è riuscito a scrivere su GitHub. Riprova più tardi.",
+    "unexpected": "Errore imprevisto. Riprova.",
     "localUrl": "L'indirizzo deve essere locale (http://127.0.0.1:PORTA o http://localhost:PORTA)."
   }
 }

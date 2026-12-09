@@ -167,7 +167,7 @@ describe('Hosted mode: watchlist', () => {
     const fixture = TestBed.createComponent(WatchlistEditor);
     fixture.detectChanges();
     await fixture.whenStable();
-    http.expectOne(CONTENTS).flush({
+    http.expectOne((r) => r.url.startsWith(CONTENTS)).flush({
       content: btoa(JSON.stringify([{ name: 'BBS RS', queries: ['q'], must: ['x'] }])),
       sha: 'abc',
     });
@@ -216,7 +216,7 @@ describe('Hosted mode: editable watchlist (worker configured)', () => {
     const fixture = TestBed.createComponent(WatchlistEditor);
     fixture.detectChanges();
     await fixture.whenStable();
-    http.expectOne(CONTENTS).flush({
+    http.expectOne((r) => r.url.startsWith(CONTENTS)).flush({
       content: btoa(JSON.stringify([{ name: 'BBS RS', queries: ['q'], must: ['x'] }])),
       sha: 'abc',
     });

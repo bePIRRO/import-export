@@ -140,7 +140,8 @@ export class Favorites {
     if (this.api.connected() !== true) return;
     try {
       const r = await this.api.results();
-      this.liveKeys.set(new Set(r.rows.map(favKey)));
+      // Nessun risultato (file mancante o giro mai fatto) = non caricati: niente badge "non piu' nei risultati".
+      this.liveKeys.set(r.rows.length ? new Set(r.rows.map(favKey)) : null);
     } catch {
       this.liveKeys.set(null);
     }

@@ -77,21 +77,33 @@ export class GithubService {
     return toRunStatus(run, runJson);
   }
 
+  /** Versione di watchlist.json che l'utente sta modificando: il Worker la usa per rifiutare un salvataggio su dati vecchi. */
+  private watchlistSha: string | null = null;
+
   async watchlist(): Promise<Group[]> {
-    const f = await this.get<{ content: string }>(
-      `${GH_API}/contents/${WATCHLIST_PATH}?ref=${MAIN_BRANCH}`,
+    // `t=` evita la copia in cache (l'API risponde con max-age=60): serve il file davvero attuale.
+    const f = await this.get<{ content: string; sha?: string }>(
+      `${GH_API}/contents/${WATCHLIST_PATH}?ref=${MAIN_BRANCH}&t=${Date.now()}`,
     );
+    this.watchlistSha = f.sha ?? null;
     return JSON.parse(b64decode(f.content)) as Group[];
   }
 
   /** Salva la watchlist tramite il Worker: la password sta nell'intestazione, il browser non ha mai un token GitHub. */
   async saveWatchlist(groups: Group[], password: string): Promise<void> {
+    // Mai letta (o letta senza sha): non si puo' salvare senza rischiare di sovrascrivere. Come un conflitto.
+    if (!this.watchlistSha) throw new WorkerError(409);
     try {
-      await firstValueFrom(
-        this.http.put(`${this.workerUrl}/watchlist`, groups, {
-          headers: new HttpHeaders({ Authorization: `Bearer ${password}` }),
+      const res = await firstValueFrom(
+        this.http.put<{ sha?: string | null }>(`${this.workerUrl}/watchlist`, groups, {
+          headers: new HttpHeaders({
+            Authorization: `Bearer ${password}`,
+            'If-Match': this.watchlistSha,
+          }),
         }),
       );
+      // Il salvataggio successivo parte dalla versione appena scritta.
+      this.watchlistSha = res?.sha ?? null;
     } catch (e) {
       if (e instanceof HttpErrorResponse) {
         const text = (e.error as { error?: unknown } | null)?.error;

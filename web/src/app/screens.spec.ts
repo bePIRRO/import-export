@@ -324,6 +324,18 @@ describe('Favorites', () => {
     expect((fav.nativeElement as HTMLElement).querySelector('.badge.text-bg-warning')).not.toBeNull();
   });
 
+  it('no badge when the latest results are empty (not loaded yet)', async () => {
+    const { http } = await renderFavorites();
+    TestBed.inject(FavoritesService).toggle(ROWS[0]);
+    const fav = TestBed.createComponent(Favorites);
+    fav.detectChanges();
+    await fav.whenStable();
+    http.expectOne(`${DEFAULT_API}/api/results`).flush({ rows: [], updated: null });
+    await fav.whenStable();
+    fav.detectChanges();
+    expect((fav.nativeElement as HTMLElement).querySelector('.badge.text-bg-warning')).toBeNull();
+  });
+
   it('no badge and no crash when the results load fails', async () => {
     const { http } = await renderFavorites();
     TestBed.inject(FavoritesService).toggle(ROWS[0]);

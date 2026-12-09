@@ -19,6 +19,14 @@ export function isValidApiUrl(url: string): boolean {
   return /^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?\/?$/.test(url.trim());
 }
 
+/** Salvataggio hosted senza password: il testo e' gia' tradotto. */
+export class PasswordRequiredError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PasswordRequiredError';
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -34,7 +42,9 @@ export class ApiService {
   /** Locale: sempre. GitHub: solo se il Worker di salvataggio e' configurato. */
   readonly watchlistEditable = computed(() => this.mode() === 'local' || this.workerUrl !== '');
   /** Password del Worker, ricordata in questo browser. */
-  readonly watchlistPassword = signal(this.storedPassword());
+  private readonly password = signal(this.storedPassword());
+  /** Sola lettura: si cambia solo con setPassword/forgetPassword, che la salvano nel browser. */
+  readonly watchlistPassword = this.password.asReadonly();
   readonly baseUrl = signal(this.stored());
   /** null = non ancora controllato. */
   readonly connected = signal<boolean | null>(null);
@@ -75,7 +85,7 @@ export class ApiService {
 
   /** Imposta la password e la ricorda in questo browser. */
   setPassword(value: string): void {
-    this.watchlistPassword.set(value);
+    this.password.set(value);
     try {
       if (value) localStorage.setItem(PASSWORD_KEY, value);
       else localStorage.removeItem(PASSWORD_KEY);
@@ -161,7 +171,7 @@ export class ApiService {
 
   private async saveHosted(groups: Group[]): Promise<unknown> {
     const pw = this.watchlistPassword();
-    if (!pw) throw new Error(this.i18n.translate('errors.passwordRequired'));
+    if (!pw) throw new PasswordRequiredError(this.i18n.translate('errors.passwordRequired'));
     try {
       await this.gh.saveWatchlist(groups, pw);
       return { ok: true };
@@ -178,11 +188,13 @@ export class ApiService {
       if (e.status === 401) return t('errors.badPassword');
       if (e.status === 409) return t('errors.conflict');
       if (e.status === 0) return t('errors.workerUnreachable');
-      return e.message && !e.message.startsWith('HTTP ')
-        ? e.message
-        : t('errors.http', { status: e.status });
+      if (e.status === 400 || e.status === 413 || e.status === 422) return t('errors.workerInvalid');
+      if (e.status === 500) return t('errors.workerConfig');
+      if (e.status === 502) return t('errors.workerGithub');
+      return t('errors.http', { status: e.status });
     }
-    if (e instanceof Error && !('status' in e)) return e.message;
+    if (e instanceof PasswordRequiredError) return e.message;
+    if (e instanceof Error) return t('errors.unexpected');
     const err = e as { error?: { error?: string; message?: string }; status?: number };
     if (err?.error?.error) return err.error.error;
     if (this.mode() === 'github') {

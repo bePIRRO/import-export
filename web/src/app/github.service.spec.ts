@@ -121,19 +121,30 @@ describe('GithubService', () => {
   it('reads the watchlist from main and decodes it', async () => {
     const groups = [{ name: 'ワーク', queries: ['q'], must: ['x'] }];
     const p = gh.watchlist();
-    const req = http.expectOne(`${GH_API}/contents/watchlist.json?ref=main`);
-    req.flush({ content: b64(JSON.stringify(groups)), sha: 'abc' });
+    const req = http.expectOne((r) => r.url.startsWith(`${GH_API}/contents/watchlist.json?ref=main&t=`));
+    req.flush({ content: b64(JSON.stringify(groups)), sha: 'abc1234' });
     expect(await p).toEqual(groups);
   });
 
-  it('saveWatchlist sends bearer password and JSON body', async () => {
+  it('saveWatchlist sends bearer password, If-Match sha and JSON body', async () => {
     const groups = [{ name: 'G', queries: ['q'], must: ['x'] }];
+    const r = gh.watchlist();
+    http
+      .expectOne((q) => q.url.startsWith(`${GH_API}/contents/watchlist.json`))
+      .flush({ content: b64(JSON.stringify(groups)), sha: 'abc1234' });
+    await r;
     const p = gh.saveWatchlist(groups, 'pw');
     const req = http.expectOne('https://w.example.workers.dev/watchlist');
     expect(req.request.method).toBe('PUT');
     expect(req.request.headers.get('Authorization')).toBe('Bearer pw');
+    expect(req.request.headers.get('If-Match')).toBe('abc1234');
     expect(req.request.body).toEqual(groups);
-    req.flush({ ok: true });
+    req.flush({ ok: true, sha: 'def5678' });
     await p;
+  });
+
+  it('saveWatchlist without a prior read rejects with 409 and sends nothing', async () => {
+    await expect(gh.saveWatchlist([], 'pw')).rejects.toMatchObject({ status: 409 });
+    http.expectNone('https://w.example.workers.dev/watchlist');
   });
 });
