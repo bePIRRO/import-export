@@ -1,1 +1,30 @@
-{ "common": { "appTitle": "Tracker cerchi usati" } }
+{
+  "common": {
+    "appTitle": "Tracker cerchi usati"
+  },
+  "nav": {
+    "run": "Esegui",
+    "results": "Risultati",
+    "favorites": "Preferiti",
+    "watchlist": "Watchlist"
+  },
+  "shell": {
+    "modeLabel": "Dove gira il tracker",
+    "modeGithub": "GitHub (senza il tuo PC)",
+    "modeLocal": "API locale (api.py)",
+    "apiUrlLabel": "Indirizzo API locale",
+    "connect": "Connetti",
+    "statusChecking": "controllo...",
+    "statusConnected": "connesso",
+    "statusOffline": "non connesso",
+    "hostedHint": "Qui vedi i risultati dell'ultimo giro fatto su GitHub. Per avviare un giro o modificare la watchlist ti porto su github.com (link nelle schede Esegui e Watchlist).",
+    "localUnreachableTitle": "API locale non raggiungibile",
+    "localUnreachableIntro": "Questa pagina non esegue il tracker da sola: parla con un piccolo server che gira",
+    "localUnreachableBold": "sul tuo PC",
+    "localUnreachableOutro": ". Avvialo nella cartella del progetto:",
+    "localUnreachableHint": "Poi premi \"Connetti\". Funziona con Chrome, Edge e Firefox. Safari blocca le chiamate da una pagina https verso localhost: in quel caso usa un altro browser.",
+    "githubUnreachableTitle": "GitHub non raggiungibile",
+    "githubUnreachableText": "Non riesco a leggere il repository. Controlla la connessione e che il repository sia pubblico; se hai fatto molte richieste, riprova fra qualche minuto.",
+    "retry": "Riprova"
+  }
+}

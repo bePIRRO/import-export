@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { ApiService, DEFAULT_API } from './api.service';
 import { App } from './app';
+import { provideTestI18n } from './testing';
 import { ResultsTable } from './results-table';
 import { WatchlistEditor } from './watchlist-editor';
 
@@ -47,11 +48,29 @@ const ROWS = [
 
 function setup() {
   localStorage.clear();
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideTestI18n()],
+  });
   return { api: TestBed.inject(ApiService), http: TestBed.inject(HttpTestingController) };
 }
 
 describe('App shell', () => {
+  it('shell shows translated tab labels', async () => {
+    const { http } = setup();
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    http.expectOne(`${DEFAULT_API}/api/health`).error(new ProgressEvent('error'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const nav = (fixture.nativeElement as HTMLElement).querySelector('nav')?.textContent ?? '';
+    expect(nav).toContain('Esegui');
+    expect(nav).toContain('Risultati');
+    expect(nav).toContain('Watchlist');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('nav.nav-pills')).not.toBeNull();
+    expect(el.querySelector('.badge.text-bg-danger')).not.toBeNull();
+  });
+
   it('shows the "how to start the API" help when the API is unreachable', async () => {
     const { http } = setup();
     const fixture = TestBed.createComponent(App);

@@ -1,83 +1,101 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiService } from './api.service';
 import { ResultsTable } from './results-table';
 import { RunPanel } from './run-panel';
 import { WatchlistEditor } from './watchlist-editor';
 
-type Tab = 'run' | 'results' | 'watchlist';
+type Tab = 'run' | 'results' | 'favorites' | 'watchlist';
 
 @Component({
   selector: 'app-root',
-  imports: [RunPanel, ResultsTable, WatchlistEditor],
+  imports: [RunPanel, ResultsTable, WatchlistEditor, TranslocoPipe],
   template: `
-    <header>
-      <h1>Tracker cerchi usati</h1>
-      <div class="conn">
-        <select aria-label="Dove gira il tracker" (change)="setMode($event)">
+    <header class="navbar bg-body-tertiary border-bottom mb-3 px-3 flex-wrap gap-2">
+      <h1 class="navbar-brand fs-4 mb-0">{{ 'common.appTitle' | transloco }}</h1>
+      <div class="conn d-flex flex-wrap align-items-center gap-2">
+        <select
+          class="form-select form-select-sm w-auto"
+          [attr.aria-label]="'shell.modeLabel' | transloco"
+          (change)="setMode($event)"
+        >
           <option value="github" [selected]="api.mode() === 'github'">
-            GitHub (senza il tuo PC)
+            {{ 'shell.modeGithub' | transloco }}
           </option>
-          <option value="local" [selected]="api.mode() === 'local'">API locale (api.py)</option>
+          <option value="local" [selected]="api.mode() === 'local'">
+            {{ 'shell.modeLocal' | transloco }}
+          </option>
         </select>
         @if (api.mode() === 'local') {
           <input
+            class="form-control form-control-sm w-auto"
             [value]="apiUrl()"
             (input)="apiUrl.set(val($event))"
-            aria-label="Indirizzo API locale"
+            [attr.aria-label]="'shell.apiUrlLabel' | transloco"
           />
-          <button type="button" (click)="connect()">Connetti</button>
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="connect()">
+            {{ 'shell.connect' | transloco }}
+          </button>
         }
-        <span
-          class="dot"
-          [class.on]="api.connected() === true"
-          [class.off]="api.connected() === false"
-        ></span>
-        <span class="hint">{{ statusText() }}</span>
+        <span class="badge" [class]="statusClass()">{{ statusKey() | transloco }}</span>
       </div>
       @if (urlError()) {
-        <p class="error">{{ urlError() }}</p>
+        <p class="text-danger fw-bold w-100 mb-0">{{ urlError() }}</p>
       }
       @if (api.mode() === 'github') {
-        <p class="hint">
-          Qui vedi i risultati dell'ultimo giro fatto su GitHub. Per avviare un giro o modificare la
-          watchlist ti porto su github.com (link nelle schede Esegui e Watchlist).
-        </p>
+        <p class="text-body-secondary small w-100 mb-0">{{ 'shell.hostedHint' | transloco }}</p>
       }
     </header>
 
     @if (api.connected() === false) {
-      <section class="card">
-        @if (api.mode() === 'local') {
-          <h2>API locale non raggiungibile</h2>
-          <p>
-            Questa pagina non esegue il tracker da sola: parla con un piccolo server che gira
-            <strong>sul tuo PC</strong>. Avvialo nella cartella del progetto:
-          </p>
-          <pre>python api.py</pre>
-          <p class="hint">
-            Poi premi "Connetti". Funziona con Chrome, Edge e Firefox. Safari blocca le chiamate da
-            una pagina https verso localhost: in quel caso usa un altro browser.
-          </p>
-        } @else {
-          <h2>GitHub non raggiungibile</h2>
-          <p>
-            Non riesco a leggere il repository. Controlla la connessione e che il repository sia
-            pubblico; se hai fatto molte richieste, riprova fra qualche minuto.
-          </p>
-          <button type="button" (click)="retry()">Riprova</button>
-        }
+      <section class="card mb-3">
+        <div class="card-body">
+          @if (api.mode() === 'local') {
+            <h2 class="h5">{{ 'shell.localUnreachableTitle' | transloco }}</h2>
+            <p>
+              {{ 'shell.localUnreachableIntro' | transloco }}
+              <strong>{{ 'shell.localUnreachableBold' | transloco }}</strong
+              >{{ 'shell.localUnreachableOutro' | transloco }}
+            </p>
+            <pre>python api.py</pre>
+            <p class="text-body-secondary small mb-0">
+              {{ 'shell.localUnreachableHint' | transloco }}
+            </p>
+          } @else {
+            <h2 class="h5">{{ 'shell.githubUnreachableTitle' | transloco }}</h2>
+            <p>{{ 'shell.githubUnreachableText' | transloco }}</p>
+            <button type="button" class="btn btn-primary btn-sm" (click)="retry()">
+              {{ 'shell.retry' | transloco }}
+            </button>
+          }
+        </div>
       </section>
     }
 
-    <nav>
-      <button type="button" [class.active]="tab() === 'run'" (click)="tab.set('run')">
-        Esegui
+    <nav class="nav nav-pills mb-3 gap-1">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="tab() === 'run'"
+        (click)="tab.set('run')"
+      >
+        {{ 'nav.run' | transloco }}
       </button>
-      <button type="button" [class.active]="tab() === 'results'" (click)="tab.set('results')">
-        Risultati
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="tab() === 'results'"
+        (click)="tab.set('results')"
+      >
+        {{ 'nav.results' | transloco }}
       </button>
-      <button type="button" [class.active]="tab() === 'watchlist'" (click)="tab.set('watchlist')">
-        Watchlist
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="tab() === 'watchlist'"
+        (click)="tab.set('watchlist')"
+      >
+        {{ 'nav.watchlist' | transloco }}
       </button>
     </nav>
 
@@ -100,6 +118,16 @@ export class App implements OnInit {
   protected readonly apiUrl = signal(this.api.baseUrl());
   protected readonly urlError = signal('');
 
+  constructor() {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = (dark: boolean) => {
+      document.documentElement.dataset['bsTheme'] = dark ? 'dark' : 'light';
+    };
+    apply(mq.matches);
+    mq.addEventListener('change', (e) => apply(e.matches));
+  }
+
   ngOnInit(): void {
     void this.api.checkHealth();
   }
@@ -114,9 +142,14 @@ export class App implements OnInit {
     await this.api.checkHealth();
   }
 
-  protected statusText(): string {
+  protected statusKey(): string {
     const c = this.api.connected();
-    return c === null ? 'controllo...' : c ? 'connesso' : 'non connesso';
+    return c === null ? 'shell.statusChecking' : c ? 'shell.statusConnected' : 'shell.statusOffline';
+  }
+
+  protected statusClass(): string {
+    const c = this.api.connected();
+    return c === null ? 'text-bg-secondary' : c ? 'text-bg-success' : 'text-bg-danger';
   }
 
   protected val(e: Event): string {

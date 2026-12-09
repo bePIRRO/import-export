@@ -10,6 +10,7 @@ import {
   GH_RAW,
   RUN_WORKFLOW_URL,
 } from './github.config';
+import { provideTestI18n } from './testing';
 import { ResultsTable } from './results-table';
 import { RunPanel } from './run-panel';
 import { WatchlistEditor } from './watchlist-editor';
@@ -23,7 +24,9 @@ function setupHosted() {
   localStorage.clear();
   localStorage.setItem('trackerMode', 'github');
   localStorage.setItem('githubToken', 'stale'); // un token vecchio nel browser va ignorato
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideTestI18n()],
+  });
   return { api: TestBed.inject(ApiService), http: TestBed.inject(HttpTestingController) };
 }
 
