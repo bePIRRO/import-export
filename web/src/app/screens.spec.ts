@@ -5,6 +5,7 @@ import { ApiService, DEFAULT_API } from './api.service';
 import { App } from './app';
 import { provideTestI18n } from './testing';
 import { ResultsTable } from './results-table';
+import { RunPanel } from './run-panel';
 import { WatchlistEditor } from './watchlist-editor';
 
 const ROWS = [
@@ -109,6 +110,57 @@ describe('App shell', () => {
     fixture.detectChanges();
     expect(el.textContent).toContain('locale');
     expect(api.baseUrl()).toBe(DEFAULT_API);
+  });
+});
+
+describe('RunPanel', () => {
+  async function render() {
+    const { api, http } = setup();
+    api.platforms.set({ yahoo: 'Yahoo Auctions' });
+    api.connected.set(true);
+    const fixture = TestBed.createComponent(RunPanel);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return { api, http, fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('run panel shows the translated state label', async () => {
+    const { http, fixture, el } = await render();
+    http.expectOne(`${DEFAULT_API}/api/status`).flush({
+      state: 'done',
+      platforms: [],
+      workers: 2,
+      started: null,
+      finished: null,
+      exit_code: 0,
+      progress: { done: 0, total: 0 },
+      log: [],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('finito');
+    expect(el.querySelector('.card')).not.toBeNull();
+    expect(el.querySelector('button.btn-primary')).not.toBeNull();
+    fixture.destroy();
+  });
+
+  it('run panel probe result is translated', async () => {
+    const { http, fixture, el } = await render();
+    http.expectOne(`${DEFAULT_API}/api/status`).error(new ProgressEvent('error'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const probeBtn = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Prova'),
+    ) as HTMLButtonElement;
+    probeBtn.click();
+    await fixture.whenStable();
+    http
+      .expectOne(`${DEFAULT_API}/api/probe`)
+      .flush({ platform: 'yahoo', status: 200, items: 5 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('OK (HTTP 200, 5 oggetti)');
+    fixture.destroy();
   });
 });
 

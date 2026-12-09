@@ -26,5 +26,32 @@
     "githubUnreachableTitle": "GitHub non raggiungibile",
     "githubUnreachableText": "Non riesco a leggere il repository. Controlla la connessione e che il repository sia pubblico; se hai fatto molte richieste, riprova fra qualche minuto.",
     "retry": "Riprova"
+  },
+  "run": {
+    "title": "Esegui il tracker",
+    "hintGithub": "Il giro parte sui server di GitHub (circa 15 minuti, anche a PC spento). Va in automatico alle 7:00 e alle 19:00 ora giapponese. Per avviarne uno adesso usa il link qui sotto (serve essere collegati a GitHub). Un giro completo sono circa 700 richieste: non avviarne più di seguito, i siti ti bloccherebbero per un po'.",
+    "hintLocal": "Un giro completo su 3 siti sono circa 700 richieste. Non ripeterlo più volte di seguito: i siti rispondono 429 o 503 e ti bloccano per un po'. Se un sito è bloccato, prova prima con \"Prova\".",
+    "workers": "Richieste in parallelo",
+    "start": "Avvia",
+    "stop": "Ferma",
+    "runNow": "Esegui ora (apre GitHub)",
+    "refresh": "Aggiorna stato",
+    "statusLabel": "Stato:",
+    "started": "— avviato {{started}}",
+    "viewOnGithub": "vedi su GitHub",
+    "requests": "richieste",
+    "state": {
+      "idle": "fermo",
+      "running": "in corso",
+      "done": "finito",
+      "failed": "fallito",
+      "stopped": "fermato"
+    },
+    "probe": {
+      "button": "Prova",
+      "running": "prova in corso...",
+      "ok": "OK (HTTP 200, {{items}} oggetti)",
+      "problem": "Problema: {{status}} - meglio aspettare"
+    }
   }
 }

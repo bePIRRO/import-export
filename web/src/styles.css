@@ -33,21 +33,6 @@ h2 {
   flex-wrap: wrap;
   margin: 8px 0;
 }
-.sites {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 8px 0;
-}
-.site {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.probe {
-  font-size: 13px;
-  color: #445;
-}
 button,
 input,
 select,
@@ -84,9 +69,6 @@ button.link {
   text-align: left;
   color: #1f3864;
   padding: 3px 0;
-}
-progress {
-  width: 260px;
 }
 pre {
   background: #111;
