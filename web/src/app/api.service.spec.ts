@@ -1,19 +1,32 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 import { ApiService, DEFAULT_API, isValidApiUrl } from './api.service';
+import { WORKER_URL_TOKEN } from './github.config';
+import { WorkerError } from './github.service';
+import { provideTestI18n } from './testing';
+
+const WORKER = 'https://w.example.workers.dev';
 
 describe('ApiService', () => {
   let api: ApiService;
   let http: HttpTestingController;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestI18n(),
+        { provide: WORKER_URL_TOKEN, useValue: WORKER },
+      ],
     });
     api = TestBed.inject(ApiService);
     http = TestBed.inject(HttpTestingController);
+    await firstValueFrom(TestBed.inject(TranslocoService).load('it'));
   });
 
   afterEach(() => http.verify());
@@ -99,5 +112,101 @@ describe('ApiService', () => {
   it('has no token API', () => {
     expect('setGithubToken' in api).toBe(false);
     expect('githubToken' in api).toBe(false);
+  });
+
+  const groups = [{ name: 'G', queries: ['q'], must: ['x'] }];
+  const tick = () => new Promise<void>((r) => setTimeout(r));
+
+  it('putWatchlist in github mode calls the worker with the stored password', async () => {
+    api.setMode('github');
+    api.setPassword('pw');
+    expect(localStorage.getItem('trackerWatchlistPassword')).toBe('pw');
+    const p = api.putWatchlist(groups);
+    const req = http.expectOne(`${WORKER}/watchlist`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer pw');
+    req.flush({ ok: true });
+    await p;
+  });
+
+  it('putWatchlist without a stored password rejects with the password-required text and makes no request', async () => {
+    api.setMode('github');
+    await expect(api.putWatchlist(groups)).rejects.toThrow(/password/i);
+    http.expectNone(`${WORKER}/watchlist`);
+  });
+
+  it('watchlistEditable is true locally and in github mode with a worker url', () => {
+    expect(api.watchlistEditable()).toBe(true);
+    api.setMode('github');
+    expect(api.watchlistEditable()).toBe(true);
+  });
+
+  it('401 from the worker clears the stored password and errorMessage is the bad-password text', async () => {
+    api.setMode('github');
+    api.setPassword('pw');
+    const p = api.putWatchlist(groups);
+    http
+      .expectOne(`${WORKER}/watchlist`)
+      .flush({ error: 'no' }, { status: 401, statusText: 'Unauthorized' });
+    const e = await p.catch((x) => x);
+    expect(e).toBeInstanceOf(WorkerError);
+    expect(api.watchlistPassword()).toBe('');
+    expect(localStorage.getItem('trackerWatchlistPassword')).toBeNull();
+    expect(api.errorMessage(e)).toMatch(/password/i);
+  });
+
+  it('network error from the worker maps to the worker-unreachable text', async () => {
+    api.setMode('github');
+    api.setPassword('pw');
+    const p = api.putWatchlist(groups).catch((x) => x);
+    await tick();
+    http.expectOne(`${WORKER}/watchlist`).error(new ProgressEvent('error'));
+    const e = await p;
+    expect((e as WorkerError).status).toBe(0);
+    expect(api.errorMessage(e)).toMatch(/servizio di salvataggio/i);
+  });
+
+  it('409 from the worker maps to the conflict text', async () => {
+    api.setMode('github');
+    api.setPassword('pw');
+    const p = api.putWatchlist(groups).catch((x) => x);
+    http.expectOne(`${WORKER}/watchlist`).flush({}, { status: 409, statusText: 'Conflict' });
+    expect(api.errorMessage(await p)).toMatch(/modificat/i);
+  });
+
+  it('other worker errors show the server text', async () => {
+    api.setMode('github');
+    api.setPassword('pw');
+    const p = api.putWatchlist(groups).catch((x) => x);
+    http
+      .expectOne(`${WORKER}/watchlist`)
+      .flush({ error: 'gruppo 1: manca name' }, { status: 422, statusText: 'x' });
+    expect(api.errorMessage(await p)).toBe('gruppo 1: manca name');
+  });
+
+  it('forgetPassword clears the password', () => {
+    api.setPassword('pw');
+    api.forgetPassword();
+    expect(api.watchlistPassword()).toBe('');
+    expect(localStorage.getItem('trackerWatchlistPassword')).toBeNull();
+  });
+});
+
+describe('ApiService without a worker url', () => {
+  it('watchlistEditable is false in github mode', () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestI18n(),
+        { provide: WORKER_URL_TOKEN, useValue: '' },
+      ],
+    });
+    const api = TestBed.inject(ApiService);
+    api.setMode('github');
+    expect(api.watchlistEditable()).toBe(false);
+    api.setMode('local');
+    expect(api.watchlistEditable()).toBe(true);
   });
 });

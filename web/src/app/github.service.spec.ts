@@ -1,7 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { EDIT_WATCHLIST_URL, GH_API, GH_RAW, RUN_WORKFLOW_URL } from './github.config';
+import {
+  EDIT_WATCHLIST_URL,
+  GH_API,
+  GH_RAW,
+  RUN_WORKFLOW_URL,
+  WORKER_URL_TOKEN,
+} from './github.config';
 import { GithubService } from './github.service';
 
 const b64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
@@ -14,7 +20,11 @@ describe('GithubService', () => {
     localStorage.clear();
     localStorage.setItem('githubToken', 'stale'); // token lasciato da una versione precedente: va ignorato
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: WORKER_URL_TOKEN, useValue: 'https://w.example.workers.dev' },
+      ],
     });
     gh = TestBed.inject(GithubService);
     http = TestBed.inject(HttpTestingController);
@@ -49,7 +59,6 @@ describe('GithubService', () => {
   it('exposes only read methods', () => {
     expect('run' in gh).toBe(false);
     expect('stop' in gh).toBe(false);
-    expect('putWatchlist' in gh).toBe(false);
     expect('setToken' in gh).toBe(false);
     expect('token' in gh).toBe(false);
   });
@@ -115,5 +124,16 @@ describe('GithubService', () => {
     const req = http.expectOne(`${GH_API}/contents/watchlist.json?ref=main`);
     req.flush({ content: b64(JSON.stringify(groups)), sha: 'abc' });
     expect(await p).toEqual(groups);
+  });
+
+  it('saveWatchlist sends bearer password and JSON body', async () => {
+    const groups = [{ name: 'G', queries: ['q'], must: ['x'] }];
+    const p = gh.saveWatchlist(groups, 'pw');
+    const req = http.expectOne('https://w.example.workers.dev/watchlist');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer pw');
+    expect(req.request.body).toEqual(groups);
+    req.flush({ ok: true });
+    await p;
   });
 });

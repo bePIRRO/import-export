@@ -106,5 +106,17 @@
       "saved": "Salvato",
       "actions": "Azioni"
     }
+  },
+  "errors": {
+    "apiUnreachable": "API non raggiungibile: avviala sul tuo PC con \"python api.py\".",
+    "githubRateLimit": "GitHub non risponde alla richiesta (troppe chiamate in poco tempo?). Riprova fra qualche minuto.",
+    "github": "GitHub: {{message}}",
+    "githubUnreachable": "GitHub non raggiungibile.",
+    "http": "Errore {{status}}.",
+    "badPassword": "Password errata. Riprova.",
+    "passwordRequired": "Inserisci la password per salvare la watchlist.",
+    "workerUnreachable": "Servizio di salvataggio non raggiungibile. Controlla la connessione e riprova.",
+    "conflict": "La watchlist è stata modificata nel frattempo. Ricarica la pagina e rifai la modifica.",
+    "localUrl": "L'indirizzo deve essere locale (http://127.0.0.1:PORTA o http://localhost:PORTA)."
   }
 }

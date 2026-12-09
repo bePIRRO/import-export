@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -7,10 +7,22 @@ import {
   GH_RAW,
   MAIN_BRANCH,
   WATCHLIST_PATH,
+  WORKER_URL_TOKEN,
   WORKFLOW_FILE,
 } from './github.config';
 import { GhRun, RunJson, b64decode, toRunStatus } from './github-util';
 import { Group, Health, Results, RunStatus } from './models';
+
+/** Errore del Worker di salvataggio: status 0 = rete, altrimenti lo status HTTP. */
+export class WorkerError extends Error {
+  constructor(
+    readonly status: number,
+    message?: string,
+  ) {
+    super(message ?? `HTTP ${status}`);
+    this.name = 'WorkerError';
+  }
+}
 
 /**
  * Modalita' "hosted": legge da GitHub (Actions, branch `data`, contenuto di watchlist.json).
@@ -19,6 +31,7 @@ import { Group, Health, Results, RunStatus } from './models';
 @Injectable({ providedIn: 'root' })
 export class GithubService {
   private readonly http = inject(HttpClient);
+  private readonly workerUrl = inject(WORKER_URL_TOKEN);
 
   private readonly headers = new HttpHeaders({
     Accept: 'application/vnd.github+json',
@@ -69,5 +82,22 @@ export class GithubService {
       `${GH_API}/contents/${WATCHLIST_PATH}?ref=${MAIN_BRANCH}`,
     );
     return JSON.parse(b64decode(f.content)) as Group[];
+  }
+
+  /** Salva la watchlist tramite il Worker: la password sta nell'intestazione, il browser non ha mai un token GitHub. */
+  async saveWatchlist(groups: Group[], password: string): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.http.put(`${this.workerUrl}/watchlist`, groups, {
+          headers: new HttpHeaders({ Authorization: `Bearer ${password}` }),
+        }),
+      );
+    } catch (e) {
+      if (e instanceof HttpErrorResponse) {
+        const text = (e.error as { error?: unknown } | null)?.error;
+        throw new WorkerError(e.status, typeof text === 'string' ? text : undefined);
+      }
+      throw e;
+    }
   }
 }

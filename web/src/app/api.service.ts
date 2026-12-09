@@ -1,12 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
-import { GithubService } from './github.service';
+import { WORKER_URL_TOKEN } from './github.config';
+import { GithubService, WorkerError } from './github.service';
 import { Group, Health, ProbeResult, Results, RunStatus } from './models';
 
 export const DEFAULT_API = 'http://127.0.0.1:8765';
 const STORAGE_KEY = 'trackerApiUrl';
 const MODE_KEY = 'trackerMode';
+const PASSWORD_KEY = 'trackerWatchlistPassword';
 
 /** local = api.py sul tuo PC; github = tracker che gira su GitHub Actions. */
 export type Mode = 'local' | 'github';
@@ -20,12 +23,18 @@ export function isValidApiUrl(url: string): boolean {
 export class ApiService {
   private readonly http = inject(HttpClient);
   protected readonly gh = inject(GithubService);
+  private readonly i18n = inject(TranslocoService);
+  private readonly workerUrl = inject(WORKER_URL_TOKEN);
 
   readonly mode = signal<Mode>(this.storedMode());
   /** In modalita' GitHub l'app e' di sola lettura: avviare un giro e modificare la watchlist si fa su github.com. */
   readonly readOnly = computed(() => this.mode() === 'github');
   /** "Prova" (una richiesta a un sito) esiste solo con l'API locale. */
   readonly probeSupported = computed(() => this.mode() === 'local');
+  /** Locale: sempre. GitHub: solo se il Worker di salvataggio e' configurato. */
+  readonly watchlistEditable = computed(() => this.mode() === 'local' || this.workerUrl !== '');
+  /** Password del Worker, ricordata in questo browser. */
+  readonly watchlistPassword = signal(this.storedPassword());
   readonly baseUrl = signal(this.stored());
   /** null = non ancora controllato. */
   readonly connected = signal<boolean | null>(null);
@@ -56,6 +65,29 @@ export class ApiService {
     this.connected.set(null);
   }
 
+  private storedPassword(): string {
+    try {
+      return localStorage.getItem(PASSWORD_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  /** Imposta la password e la ricorda in questo browser. */
+  setPassword(value: string): void {
+    this.watchlistPassword.set(value);
+    try {
+      if (value) localStorage.setItem(PASSWORD_KEY, value);
+      else localStorage.removeItem(PASSWORD_KEY);
+    } catch {
+      /* la password vale solo per questa sessione */
+    }
+  }
+
+  forgetPassword(): void {
+    this.setPassword('');
+  }
+
   private stored(): string {
     try {
       const v = localStorage.getItem(STORAGE_KEY);
@@ -68,7 +100,7 @@ export class ApiService {
   /** Ritorna un messaggio d'errore, oppure null se l'indirizzo e' stato accettato. */
   setBaseUrl(url: string): string | null {
     if (!isValidApiUrl(url))
-      return "L'indirizzo deve essere locale (http://127.0.0.1:PORTA o http://localhost:PORTA).";
+      return this.i18n.translate('errors.localUrl');
     const clean = url.trim().replace(/\/+$/, '');
     this.baseUrl.set(clean);
     try {
@@ -123,11 +155,34 @@ export class ApiService {
   }
 
   putWatchlist(groups: Group[]): Promise<unknown> {
+    if (this.mode() === 'github') return this.saveHosted(groups);
     return firstValueFrom(this.http.put(`${this.baseUrl()}/api/watchlist`, groups));
+  }
+
+  private async saveHosted(groups: Group[]): Promise<unknown> {
+    const pw = this.watchlistPassword();
+    if (!pw) throw new Error(this.i18n.translate('errors.passwordRequired'));
+    try {
+      await this.gh.saveWatchlist(groups, pw);
+      return { ok: true };
+    } catch (e) {
+      if (e instanceof WorkerError && e.status === 401) this.forgetPassword();
+      throw e;
+    }
   }
 
   /** Testo da mostrare all'utente per un errore di una chiamata. */
   errorMessage(e: unknown): string {
+    const t = (key: string, params?: Record<string, unknown>) => this.i18n.translate(key, params);
+    if (e instanceof WorkerError) {
+      if (e.status === 401) return t('errors.badPassword');
+      if (e.status === 409) return t('errors.conflict');
+      if (e.status === 0) return t('errors.workerUnreachable');
+      return e.message && !e.message.startsWith('HTTP ')
+        ? e.message
+        : t('errors.http', { status: e.status });
+    }
+    if (e instanceof Error && !('status' in e)) return e.message;
     const err = e as { error?: { error?: string; message?: string }; status?: number };
     if (err?.error?.error) return err.error.error;
     if (this.mode() === 'github') {
@@ -137,15 +192,13 @@ export class ApiService {
         err?.status === 404 ||
         err?.status === 429
       ) {
-        return 'GitHub non risponde alla richiesta (troppe chiamate in poco tempo?). Riprova fra qualche minuto.';
+        return t('errors.githubRateLimit');
       }
-      if (err?.error?.message) return `GitHub: ${err.error.message}`;
-      if (err?.status === 0 || err?.status === undefined) return 'GitHub non raggiungibile.';
-      return `Errore ${err.status}.`;
+      if (err?.error?.message) return t('errors.github', { message: err.error.message });
+      if (err?.status === 0 || err?.status === undefined) return t('errors.githubUnreachable');
+      return t('errors.http', { status: err.status });
     }
-    if (err?.status === 0 || err?.status === undefined) {
-      return 'API non raggiungibile: avviala sul tuo PC con "python api.py".';
-    }
-    return `Errore ${err.status}.`;
+    if (err?.status === 0 || err?.status === undefined) return t('errors.apiUnreachable');
+    return t('errors.http', { status: err.status });
   }
 }

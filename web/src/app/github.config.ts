@@ -1,3 +1,5 @@
+import { InjectionToken } from '@angular/core';
+
 /** Repository che ospita il tracker. Il branch `data` contiene lo stato dei giri su GitHub Actions. */
 export const OWNER = 'bePIRRO';
 export const REPO = 'import-export';
@@ -19,3 +21,13 @@ export const GH_PLATFORMS: Record<string, string> = {
   paypay: 'PayPayフリマ',
   rakuma: 'Rakuma',
 };
+
+/**
+ * Indirizzo del Worker Cloudflare che salva la watchlist da GitHub (PUT {WORKER_URL}/watchlist).
+ * Vuoto finche' il proprietario non lo pubblica e ci scrive l'indirizzo (senza barra finale).
+ */
+export const WORKER_URL = '';
+export const WORKER_URL_TOKEN = new InjectionToken<string>('WORKER_URL', {
+  providedIn: 'root',
+  factory: () => WORKER_URL,
+});
