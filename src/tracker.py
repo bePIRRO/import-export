@@ -34,6 +34,7 @@ import threading
 import unicodedata
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from contextlib import ExitStack
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
@@ -488,7 +489,7 @@ def main():
 
     tasks = [(p, g["name"], q) for g in groups for q in g["queries"] for p in plats]
     n_yahoo = sum(1 for t in tasks if t[0] == "yahoo")
-    print(f"{len(groups)} gruppi, {len(tasks)} richieste su {', '.join(plats)} ({args.workers} in parallelo)...")
+    print(f"{len(groups)} gruppi, {len(tasks)} richieste su {', '.join(plats)} ({args.workers} in parallelo per sito)...")
     print(f"Stima richieste: {len(tasks)} (fino a {len(tasks) + n_yahoo} se ogni ricerca Yahoo ha una pagina 2)")
     if len(tasks) + n_yahoo > REQUEST_WARN:
         print(f"ATTENZIONE: oltre {REQUEST_WARN} richieste, rischio di blocco da parte dei siti.")
@@ -499,8 +500,11 @@ def main():
     total_requests = 0
     failed = []  # (piattaforma, gruppo, query, pagina, stato) delle richieste non andate a buon fine
     _BLOCKED.clear()
-    with ThreadPoolExecutor(max_workers=args.workers) as ex:
-        pending = {ex.submit(fetch_one, t, args.debug, 1): 1 for t in tasks}
+    # Un gruppo di worker per sito: i siti si scansionano in parallelo, ma su ciascuno al massimo
+    # `--workers` richieste insieme (come prima). Cosi' l'attesa obbligata di PayPay (PACE) non ferma Yahoo e Rakuma.
+    with ExitStack() as stack:
+        pools = {p: stack.enter_context(ThreadPoolExecutor(max_workers=args.workers)) for p in plats}
+        pending = {pools[t[0]].submit(fetch_one, t, args.debug, 1): 1 for t in tasks}
         n = 0
         while pending:
             done, _ = wait(pending, return_when=FIRST_COMPLETED)
@@ -515,7 +519,7 @@ def main():
                     st["items"] += len(items)
                     # pagina 2 solo per Yahoo e solo se la pagina 1 era piena
                     if pkey == "yahoo" and needs_next_page(items, page):
-                        pending[ex.submit(fetch_one, (pkey, group, query), args.debug, page + 1)] = page + 1
+                        pending[pools[pkey].submit(fetch_one, (pkey, group, query), args.debug, page + 1)] = page + 1
                 else:
                     st["err"] += 1
                     st["errs"].add(str(status))

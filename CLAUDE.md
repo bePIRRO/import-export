@@ -29,7 +29,7 @@ python src/tracker.py                     # full run (yahoo,paypay,rakuma) -> re
 python src/tracker.py --platforms yahoo   # one site; use this while developing
 python src/tracker.py --verify            # open each NEW Yahoo auction and re-check the real <h1> title
 python src/tracker.py --debug             # dump raw HTML of every response into debug/
-python src/tracker.py --workers 4         # fewer parallel requests
+python src/tracker.py --workers 4         # parallel requests PER SITE (sites run in parallel)
 
 python -m pytest                          # all Python tests (pip install -r requirements-dev.txt)
 python -m pytest tests/test_pure.py::test_name -v   # single test
@@ -66,7 +66,7 @@ A Cloudflare Worker exposes `PUT /watchlist`: it checks a password sent by the a
 Pipeline in `main()`:
 
 1. Load `watchlist.json` (list of groups) and `seen.json` (set of `"platform:id"` already reported).
-2. Build one task per (group, query, platform) and fetch them in a `ThreadPoolExecutor`. `fetch_one` uses a per-thread `requests.Session`, random 0.2-0.7s pause, one retry with backoff on non-200.
+2. Build one task per (group, query, platform) and fetch them with one `ThreadPoolExecutor` per site, so sites run in parallel and each site gets at most `--workers` requests at once (PayPay's 3 s `PACE` then no longer stalls Yahoo and Rakuma; a full run is bounded by PayPay: about 172 queries x 3 s). `fetch_one` uses a per-thread `requests.Session`, random 0.2-0.7s pause, one retry with backoff on non-200.
 3. `parse_items` merges two strategies per page: `parse_json_blobs` (embedded JSON such as Next.js data, walked for objects with id + title keys) and `parse_anchors` (links matched by the platform's `id_re`, price found by scanning nearby DOM text). JSON wins for title and price; anchors cover pages without JSON; `parse_raw_ids` is the last-resort fallback.
 4. Results are deduped by `(platform, id)` and tagged with `found_by` (the groups whose queries returned them).
 5. Group assignment is by **title, not by which search found the item** (`assign_group` picks the satisfied group with the most rules, `_spec`). Items matching no group go to the "Da verificare" bucket unless the default or group excludes or `max_price_jpy` reject them.

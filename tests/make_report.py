@@ -19,7 +19,7 @@ DEFAULT_ITEMS = [
 
 
 def make_report(outdir, items=None, seen_text=None, monkeypatch=None, platforms="paypay", pages=None, attempts=None,
-                status=200):
+                status=200, workers=1):
     """Esegue tracker.main() con percorsi e rete finti. Ritorna (output_dir, calls).
 
     pages: {numero_pagina: lista_oggetti} per simulare piu' pagine (default: `items` su ogni pagina).
@@ -51,7 +51,7 @@ def make_report(outdir, items=None, seen_text=None, monkeypatch=None, platforms=
         tracker.CACHE = outdir / "results_cache.json"
         tracker.DEBUG_DIR = outdir / "debug"
         tracker.fetch_one = fake_fetch
-        sys.argv = ["tracker.py", "--platforms", platforms, "--workers", "1"]
+        sys.argv = ["tracker.py", "--platforms", platforms, "--workers", str(workers)]
         tracker.main()
     finally:
         sys.argv = saved_argv
