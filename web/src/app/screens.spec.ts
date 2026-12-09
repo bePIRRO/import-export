@@ -134,11 +134,14 @@ describe('RunPanel', () => {
       finished: null,
       exit_code: 0,
       progress: { done: 0, total: 0 },
-      log: [],
+      log: ['riga uno'],
     });
     await fixture.whenStable();
     fixture.detectChanges();
     expect(el.textContent).toContain('finito');
+    const pre = el.querySelector('pre');
+    expect(pre?.classList.contains('text-body')).toBe(true);
+    expect(pre?.classList.contains('bg-body-tertiary')).toBe(true);
     expect(el.querySelector('.card')).not.toBeNull();
     expect(el.querySelector('button.btn-primary')).not.toBeNull();
     fixture.destroy();
@@ -154,9 +157,7 @@ describe('RunPanel', () => {
     ) as HTMLButtonElement;
     probeBtn.click();
     await fixture.whenStable();
-    http
-      .expectOne(`${DEFAULT_API}/api/probe`)
-      .flush({ platform: 'yahoo', status: 200, items: 5 });
+    http.expectOne(`${DEFAULT_API}/api/probe`).flush({ platform: 'yahoo', status: 200, items: 5 });
     await fixture.whenStable();
     fixture.detectChanges();
     expect(el.textContent).toContain('OK (HTTP 200, 5 oggetti)');

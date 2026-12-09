@@ -138,7 +138,7 @@ import { RunStatus } from './models';
               </div>
             }
             @if (s.log.length) {
-              <pre class="bg-body-tertiary border rounded p-2 small overflow-auto mb-0">{{
+              <pre class="bg-body-tertiary text-body border rounded p-2 small overflow-auto mb-0">{{
                 s.log.slice(-40).join('
 ')
               }}</pre>
