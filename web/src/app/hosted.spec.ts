@@ -10,7 +10,6 @@ import {
   GH_RAW,
   RUN_WORKFLOW_URL,
 } from './core/github.config';
-import { WORKER_URL_TOKEN } from './core/github.config';
 import { provideTestI18n } from './testing';
 import { ResultsTable } from './features/results/results-table';
 import { RunPanel } from './features/run/run-panel';
@@ -21,7 +20,7 @@ const CONTENTS = `${GH_API}/contents/watchlist.json?ref=main`;
 // il controllo di connessione in modalita' GitHub legge un file del branch `data`: non consuma le 60 chiamate/ora dell'API
 const HEALTH = (r: { url: string }) => r.url.startsWith(`${GH_RAW}/results.json`);
 
-function setupHosted(worker = '') {
+function setupHosted() {
   localStorage.clear();
   localStorage.setItem('trackerMode', 'github');
   localStorage.setItem('githubToken', 'stale'); // un token vecchio nel browser va ignorato
@@ -30,7 +29,6 @@ function setupHosted(worker = '') {
       provideHttpClient(),
       provideHttpClientTesting(),
       provideTestI18n(),
-      { provide: WORKER_URL_TOKEN, useValue: worker },
     ],
   });
   return { api: TestBed.inject(ApiService), http: TestBed.inject(HttpTestingController) };
@@ -160,72 +158,33 @@ describe('Hosted mode: run panel', () => {
   });
 });
 
-describe('Hosted mode: watchlist', () => {
-  async function render() {
+describe('Hosted mode: watchlist (saved through a GitHub issue)', () => {
+  const GROUPS = [
+    { name: 'BBS RS', queries: ['q'], must: ['x'] },
+    { name: 'Work CR', queries: ['w'], any: ['cr'] },
+  ];
+  let open: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    open = vi.spyOn(window, 'open').mockReturnValue(null);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  async function render(select = true) {
     const { api, http } = setupHosted();
     api.connected.set(true);
     const fixture = TestBed.createComponent(WatchlistEditor);
     fixture.detectChanges();
     await fixture.whenStable();
-    http.expectOne((r) => r.url.startsWith(CONTENTS)).flush({
-      content: btoa(JSON.stringify([{ name: 'BBS RS', queries: ['q'], must: ['x'] }])),
-      sha: 'abc',
-    });
-    await tick();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    return { api, fixture, http, el: fixture.nativeElement as HTMLElement };
-  }
-
-  it('shows the groups read-only, with a link to edit the file on GitHub', async () => {
-    const { fixture, el } = await render();
-    expect(el.textContent).toContain('BBS RS');
-    const buttons = texts(el, 'button');
-    expect(buttons.some((t) => t.includes('Nuovo gruppo'))).toBe(false);
-    expect(buttons.some((t) => t.includes('Salva'))).toBe(false);
-    expect(buttons.some((t) => t.includes('Elimina gruppo'))).toBe(false);
-    const link = [...el.querySelectorAll('a')].find((a) =>
-      a.textContent?.includes('Modifica watchlist.json'),
-    );
-    expect(link?.getAttribute('href')).toBe(EDIT_WATCHLIST_URL);
-    expect(link?.getAttribute('rel')).toContain('noopener');
-    (el.querySelector('.list-group button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    const fields = [...el.querySelectorAll('form input, form textarea')] as HTMLInputElement[];
-    expect(fields.length).toBeGreaterThan(0);
-    expect(fields.every((f) => f.disabled)).toBe(true);
-    expect(el.querySelector('input[type=password]')).toBeNull();
-    expect(el.textContent).toContain('solo da leggere');
-    expect(el.textContent).not.toMatch(/token/i);
-  });
-
-  it('switching back to local mode brings the edit controls back', async () => {
-    const { api, fixture, el } = await render();
-    api.setMode('local');
-    fixture.detectChanges();
-    expect(texts(el, 'button').some((t) => t.includes('Nuovo gruppo'))).toBe(true);
-  });
-});
-
-describe('Hosted mode: editable watchlist (worker configured)', () => {
-  const WORKER = 'https://w.example.workers.dev';
-
-  async function render() {
-    const { api, http } = setupHosted(WORKER);
-    api.connected.set(true);
-    const fixture = TestBed.createComponent(WatchlistEditor);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    http.expectOne((r) => r.url.startsWith(CONTENTS)).flush({
-      content: btoa(JSON.stringify([{ name: 'BBS RS', queries: ['q'], must: ['x'] }])),
-      sha: 'abc',
-    });
+    http.expectOne((r) => r.url.startsWith(CONTENTS)).flush({ content: btoa(JSON.stringify(GROUPS)) });
     await tick();
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    (el.querySelector('.list-group button') as HTMLButtonElement).click();
-    fixture.detectChanges();
+    if (select) {
+      (el.querySelector('.list-group button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+    }
     return { api, fixture, http, el };
   }
 
@@ -235,45 +194,157 @@ describe('Hosted mode: editable watchlist (worker configured)', () => {
     await tick();
   };
 
-  it('is editable and shows the password field', async () => {
+  const button = (el: HTMLElement, text: string) =>
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
+
+  const issueOp = (call = 0) => {
+    const u = new URL(open.mock.calls[call][0] as string);
+    const body = u.searchParams.get('body')!;
+    return {
+      title: u.searchParams.get('title')!,
+      op: JSON.parse(/```json\n([\s\S]*?)\n```/.exec(body)![1]),
+    };
+  };
+
+  it('is editable without a password or token', async () => {
     const { el } = await render();
-    expect(el.querySelector('input[type=password].form-control')).not.toBeNull();
-    const buttons = texts(el, 'button');
-    expect(buttons.some((t) => t.includes('Nuovo gruppo'))).toBe(true);
-    expect(buttons.some((t) => t.includes('Salva'))).toBe(true);
-    expect(buttons.some((t) => t.includes('Dimentica password'))).toBe(true);
-    const link = [...el.querySelectorAll('a')].find((a) =>
-      a.textContent?.includes('Modifica watchlist.json'),
-    );
-    expect(link).toBeUndefined();
+    expect(el.querySelector('input[type=password]')).toBeNull();
+    expect(el.textContent).not.toMatch(/token|password/i);
+    const labels = texts(el, 'button');
+    expect(labels.some((t) => t.includes('Nuovo gruppo'))).toBe(true);
+    expect(labels.some((t) => t.includes('Salva su GitHub'))).toBe(true);
     const fields = [...el.querySelectorAll('form input, form textarea')] as HTMLInputElement[];
     expect(fields.every((f) => !f.disabled)).toBe(true);
   });
 
-  it('save without a password shows the password-required error and sends nothing', async () => {
+  it('save opens a prefilled issue with an upsert op and waits, sending nothing to the API', async () => {
+    const { fixture, http, el } = await render();
+    const name = el.querySelector('#wl-name') as HTMLInputElement;
+    name.value = 'BBS RS 2';
+    name.dispatchEvent(new Event('input'));
+    await submit(fixture, el);
+    fixture.detectChanges();
+    expect(open).toHaveBeenCalledTimes(1);
+    const { title, op } = issueOp();
+    expect(title).toMatch(/^watchlist: /);
+    expect(op).toMatchObject({ op: 'upsert', name: 'BBS RS', group: { name: 'BBS RS 2' } });
+    expect(op.base).toMatch(/^[0-9a-f]{8}$/);
+    expect(el.querySelector('.alert-success')?.textContent).toContain('Submit new issue');
+    expect(button(el, 'Ricarica watchlist')).toBeTruthy();
+    http.expectNone((r) => r.method !== 'GET');
+  });
+
+  it('a new group is an upsert without name and base', async () => {
+    const { fixture, el } = await render(false);
+    button(el, 'Nuovo gruppo').click();
+    fixture.detectChanges();
+    const set = (id: string, v: string) => {
+      const f = el.querySelector(id) as HTMLInputElement;
+      f.value = v;
+      f.dispatchEvent(new Event('input'));
+    };
+    set('#wl-name', 'Nuovo');
+    set('#wl-queries', 'qq');
+    set('#wl-any', 'zz');
+    await submit(fixture, el);
+    expect(issueOp().op).toMatchObject({ op: 'upsert', name: null, base: null, group: { name: 'Nuovo' } });
+  });
+
+  it('an invalid draft shows the error and opens nothing', async () => {
+    const { fixture, el } = await render();
+    const q = el.querySelector('#wl-queries') as HTMLTextAreaElement;
+    q.value = '';
+    q.dispatchEvent(new Event('input'));
+    await submit(fixture, el);
+    fixture.detectChanges();
+    expect(el.querySelector('.alert-danger')).not.toBeNull();
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('delete opens an issue with a delete op after the confirm', async () => {
+    const { fixture, el } = await render();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    button(el, 'Elimina').click();
+    await fixture.whenStable();
+    await tick();
+    expect(issueOp().op).toMatchObject({ op: 'delete', name: 'BBS RS' });
+  });
+
+  it('move down opens an issue with the new order', async () => {
+    const { fixture, el } = await render();
+    (el.querySelector('button[aria-label="Sposta giù"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    await tick();
+    expect(issueOp().op).toEqual({ op: 'reorder', names: ['Work CR', 'BBS RS'] });
+  });
+
+  it('a group too big for a link falls back to the edit page of the file', async () => {
+    const { fixture, el } = await render();
+    const q = el.querySelector('#wl-queries') as HTMLTextAreaElement;
+    q.value = Array.from({ length: 500 }, (_, i) => `ricerca lunga numero ${i}`).join('\n');
+    q.dispatchEvent(new Event('input'));
+    await submit(fixture, el);
+    fixture.detectChanges();
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open.mock.calls[0][0]).toBe(EDIT_WATCHLIST_URL);
+    expect(el.querySelector('.alert-danger')?.textContent).toContain('troppo grande');
+  });
+
+  it('the reload button reads the watchlist once more and clears the waiting state', async () => {
     const { fixture, http, el } = await render();
     await submit(fixture, el);
     fixture.detectChanges();
-    expect(el.querySelector('.alert-danger')?.textContent).toContain('Inserisci la password');
-    http.expectNone((r) => r.method !== 'GET');
-    expect((el.querySelector('form input') as HTMLInputElement).value).toBe('BBS RS');
+    button(el, 'Ricarica watchlist').click();
+    await tick();
+    http
+      .expectOne((r) => r.url.startsWith(CONTENTS))
+      .flush({ content: btoa(JSON.stringify([GROUPS[1]])) });
+    await tick();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.groups-list button').length).toBe(1);
+    expect(el.textContent).not.toContain('Ricarica watchlist');
   });
 
-  it('save with a 401 shows the bad-password text, clears the password and keeps the draft', async () => {
-    const { api, fixture, http, el } = await render();
-    const pw = el.querySelector('input[type=password]') as HTMLInputElement;
-    pw.value = 'wrong';
-    pw.dispatchEvent(new Event('input'));
-    expect(api.watchlistPassword()).toBe('wrong');
-    await submit(fixture, el);
-    const req = http.expectOne((r) => r.url.startsWith(WORKER));
-    req.flush({ error: 'no' }, { status: 401, statusText: 'Unauthorized' });
-    await fixture.whenStable();
-    await tick();
+  it('search filters the list by name or query', async () => {
+    const { fixture, el } = await render(false);
+    const search = el.querySelector('.group-search') as HTMLInputElement;
+    search.value = 'work';
+    search.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(el.querySelector('.alert-danger')?.textContent).toContain('Password errata');
-    expect(api.watchlistPassword()).toBe('');
-    expect((el.querySelector('form input') as HTMLInputElement).value).toBe('BBS RS');
+    expect(texts(el, '.groups-list button').map((t) => t.trim())).toEqual(['Work CR']);
+    search.value = 'zzz';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Nessun gruppo trovato');
+  });
+
+  it('duplicate opens a new unsaved group with a free name', async () => {
+    const { fixture, el } = await render();
+    button(el, 'Duplica').click();
+    fixture.detectChanges();
+    expect((el.querySelector('#wl-name') as HTMLInputElement).value).toBe('BBS RS (copia)');
+    expect(texts(el, 'button').some((t) => t.includes('Elimina'))).toBe(false);
+  });
+
+  it('the rules test tells whether a title passes', async () => {
+    const { fixture, el } = await render();
+    const t = el.querySelector('#wl-test') as HTMLInputElement;
+    t.value = 'x';
+    t.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(el.querySelector('.rules-test')?.textContent).toContain('passa le regole');
+    t.value = 'niente';
+    t.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(el.querySelector('.rules-test')?.textContent).toContain('non passa');
+  });
+
+  it('switching to local mode keeps the controls', async () => {
+    const { api, fixture, el } = await render();
+    api.setMode('local');
+    fixture.detectChanges();
+    expect(texts(el, 'button').some((t) => t.includes('Nuovo gruppo'))).toBe(true);
   });
 });
 

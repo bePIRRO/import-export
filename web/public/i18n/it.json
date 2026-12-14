@@ -17,7 +17,7 @@
     "statusChecking": "controllo...",
     "statusConnected": "connesso",
     "statusOffline": "non connesso",
-    "hostedHint": "Qui vedi i risultati dell'ultimo giro fatto su GitHub. Per avviare un giro o modificare la watchlist ti porto su github.com (link nelle schede Esegui e Watchlist).",
+    "hostedHint": "Qui vedi i risultati dell'ultimo giro fatto su GitHub. Per avviare un giro ti porto su github.com (link nella scheda Esegui); la watchlist si modifica nella scheda Watchlist.",
     "localUnreachableTitle": "API locale non raggiungibile",
     "localUnreachableIntro": "Questa pagina non esegue il tracker da sola: parla con un piccolo server che gira",
     "localUnreachableBold": "sul tuo PC",
@@ -110,16 +110,8 @@
   "watchlist": {
     "title": "Watchlist",
     "hint": "Ogni gruppo è un cerchio da cercare. Le regole sono espressioni regolari (Python, senza distinzione fra maiuscole e minuscole) applicate al titolo. Un elenco per riga.",
-    "readOnlyHint": "Qui la watchlist è solo da leggere. Per cambiarla modifica watchlist.json su GitHub (",
-    "editLink": "Modifica watchlist.json",
-    "readOnlyHintEnd": "): lo storico di GitHub fa da copia di sicurezza. Il prossimo giro controlla le regole e si ferma subito se sono sbagliate.",
-    "hostedHint": "Il salvataggio scrive watchlist.json su GitHub con la password: lo storico di GitHub fa da copia di sicurezza. Il prossimo giro controlla le regole e si ferma subito se sono sbagliate.",
+    "hostedHint": "Il salvataggio apre GitHub con una issue già compilata: tu la invii senza modificarla e un workflow aggiorna watchlist.json (circa un minuto). Lo storico di GitHub fa da copia di sicurezza. Il prossimo giro controlla le regole e si ferma subito se sono sbagliate.",
     "localHint": "Prima di ogni salvataggio il server tiene una copia in watchlist.json.bak.",
-    "password": {
-      "label": "Password per salvare",
-      "placeholder": "Password",
-      "forget": "Dimentica password"
-    },
     "new": "+ Nuovo gruppo",
     "pick": "Scegli un gruppo a sinistra.",
     "field": {
@@ -141,7 +133,28 @@
       "nameDuplicate": "Esiste gia un gruppo con questo nome.",
       "queryRequired": "Serve almeno una ricerca.",
       "priceInvalid": "Il prezzo massimo deve essere un intero positivo.",
-      "ruleRequired": "Serve almeno una regola in \"tutte\" o \"almeno una\"."
+      "ruleRequired": "Serve almeno una regola in \"tutte\" o \"almeno una\".",
+      "tooLong": "Il gruppo è troppo grande per il link di GitHub. Ti ho aperto la pagina per modificare watchlist.json a mano."
+    },
+    "saveGithub": "Salva su GitHub",
+    "issueOpened": "Ho aperto GitHub: premi «Submit new issue» senza cambiare nulla. Dopo circa un minuto ricarica la watchlist.",
+    "reload": "Ricarica watchlist",
+    "search": "Cerca un gruppo",
+    "noMatch": "Nessun gruppo trovato.",
+    "duplicate": "Duplica",
+    "moveUp": "Sposta su",
+    "moveDown": "Sposta giù",
+    "moved": "Ordine dei gruppi aggiornato.",
+    "test": {
+      "label": "Prova le regole su un titolo",
+      "placeholder": "Incolla il titolo di un annuncio",
+      "ok": "Il titolo passa le regole.",
+      "rejected": "Il titolo non passa le regole.",
+      "unknown": "Non si può dire con certezza.",
+      "match": "combacia",
+      "noMatch": "non combacia",
+      "cannot": "espressione non verificabile qui (sintassi solo Python)",
+      "note": "Prova indicativa: il tracker aggiunge al titolo alcune traslitterazioni di marchi e applica anche le esclusioni di base."
     }
   },
   "errors": {
@@ -150,13 +163,6 @@
     "github": "GitHub: {{message}}",
     "githubUnreachable": "GitHub non raggiungibile.",
     "http": "Errore {{status}}.",
-    "badPassword": "Password errata. Riprova.",
-    "passwordRequired": "Inserisci la password per salvare la watchlist.",
-    "workerUnreachable": "Servizio di salvataggio non raggiungibile. Controlla la connessione e riprova.",
-    "conflict": "La watchlist è stata modificata nel frattempo. Ricarica la pagina e rifai la modifica.",
-    "workerInvalid": "Il servizio di salvataggio ha rifiutato la watchlist. Ricarica la pagina e controlla i campi.",
-    "workerConfig": "Il servizio di salvataggio non è configurato bene. Controlla le impostazioni del Worker.",
-    "workerGithub": "Il servizio di salvataggio non è riuscito a scrivere su GitHub. Riprova più tardi.",
     "unexpected": "Errore imprevisto. Riprova.",
     "localUrl": "L'indirizzo deve essere locale (http://127.0.0.1:PORTA o http://localhost:PORTA)."
   }
