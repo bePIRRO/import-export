@@ -86,7 +86,8 @@
     "favorite": {
       "add": "Aggiungi ai preferiti",
       "remove": "Togli dai preferiti"
-    }
+    },
+    "mockNote": "Dati finti: l'API locale non è avviata. Per i dati veri avvia python src/api.py e ricarica la pagina."
   },
   "favorites": {
     "title": "Preferiti",
@@ -164,6 +165,7 @@
     "githubUnreachable": "GitHub non raggiungibile.",
     "http": "Errore {{status}}.",
     "unexpected": "Errore imprevisto. Riprova.",
-    "localUrl": "L'indirizzo deve essere locale (http://127.0.0.1:PORTA o http://localhost:PORTA)."
+    "localUrl": "L'indirizzo deve essere locale (http://127.0.0.1:PORTA o http://localhost:PORTA).",
+    "mockMode": "Dati finti: con l'API locale spenta questa azione non si può fare. Avvia python src/api.py (o python mock/serve_mock.py) e ricarica la pagina."
   }
 }

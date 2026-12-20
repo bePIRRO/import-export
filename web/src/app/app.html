@@ -1,0 +1,41 @@
+@if (api.connected() === false) {
+<section class="card mb-3">
+    <div class="card-body">
+        @if (api.mode() === 'local') {
+        <h2 class="h5">{{ 'shell.localUnreachableTitle' | transloco }}</h2>
+        <p>
+            {{ 'shell.localUnreachableIntro' | transloco }}
+            <strong>{{ 'shell.localUnreachableBold' | transloco }}</strong>{{ 'shell.localUnreachableOutro' | transloco
+            }}
+        </p>
+        <pre>python src/api.py</pre>
+        <p class="text-body-secondary small mb-0">
+            {{ 'shell.localUnreachableHint' | transloco }}
+        </p>
+        } @else {
+        <h2 class="h5">{{ 'shell.githubUnreachableTitle' | transloco }}</h2>
+        <p>{{ 'shell.githubUnreachableText' | transloco }}</p>
+        <button type="button" class="btn btn-primary btn-sm" (click)="retry()">
+            {{ 'shell.retry' | transloco }}
+        </button>
+        }
+    </div>
+</section>
+}
+
+<app-nav [(tab)]="tab" />
+
+@switch (tab()) {
+@case ('run') {
+<app-run-panel />
+}
+@case ('results') {
+<app-results-table />
+}
+@case ('favorites') {
+<app-favorites />
+}
+@case ('watchlist') {
+<app-watchlist-editor />
+}
+}

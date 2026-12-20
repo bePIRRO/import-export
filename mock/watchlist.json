@@ -1,0 +1,142 @@
+[
+ {
+  "name": "BBS RS-GT",
+  "queries": [
+   "BBS RS-GT",
+   "ビービーエス RS-GT"
+  ],
+  "max_price_jpy": 150000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス"
+  ],
+  "any": [
+   "RS-?GT"
+  ]
+ },
+ {
+  "name": "BBS LM",
+  "queries": [
+   "BBS LM",
+   "ビービーエス LM"
+  ],
+  "max_price_jpy": 200000,
+  "must": [
+   "(?<![A-Za-z])BBS(?![A-Za-z])|ビービーエス"
+  ],
+  "any": [
+   "(?<![A-Za-z])LM(?![A-Za-z])"
+  ]
+ },
+ {
+  "name": "Work Emotion CR",
+  "queries": [
+   "WORK EMOTION CR",
+   "ワーク エモーション CR"
+  ],
+  "max_price_jpy": 120000,
+  "must": [
+   "WORK|ワーク"
+  ],
+  "any": [
+   "EMOTION|エモーション"
+  ],
+  "exclude": [
+   "CR\\s?2P"
+  ]
+ },
+ {
+  "name": "Work Meister S1",
+  "queries": [
+   "WORK MEISTER S1",
+   "ワーク マイスター S1"
+  ],
+  "max_price_jpy": 150000,
+  "must": [
+   "WORK|ワーク"
+  ],
+  "any": [
+   "MEISTER|マイスター"
+  ]
+ },
+ {
+  "name": "Rays Volk TE37",
+  "queries": [
+   "VOLK RACING TE37",
+   "ボルクレーシング TE37"
+  ],
+  "max_price_jpy": 450000,
+  "must": [
+   "TE37"
+  ],
+  "any": [
+   "VOLK|ボルク|RAYS|レイズ"
+  ]
+ },
+ {
+  "name": "Rays generico 当時物",
+  "queries": [
+   "RAYS VOLK RACING 当時物",
+   "ボルクレーシング 57DR"
+  ],
+  "max_price_jpy": 200000,
+  "any": [
+   "RAYS|レイズ|VOLK|ボルク"
+  ]
+ },
+ {
+  "name": "Enkei RPF1",
+  "queries": [
+   "ENKEI RPF1",
+   "エンケイ RPF1"
+  ],
+  "max_price_jpy": 100000,
+  "must": [
+   "RPF-?1"
+  ]
+ },
+ {
+  "name": "SSR Professor",
+  "queries": [
+   "SSR PROFESSOR",
+   "SSR プロフェッサー"
+  ],
+  "max_price_jpy": 260000,
+  "must": [
+   "SSR"
+  ],
+  "any": [
+   "PROFESSOR|プロフェッサー"
+  ],
+  "exclude": [
+   "スターフォーミュラ|STAR\\s?FORMULA"
+  ]
+ },
+ {
+  "name": "Advan Racing RS",
+  "queries": [
+   "ADVAN Racing RS",
+   "アドバン レーシング RS"
+  ],
+  "max_price_jpy": 150000,
+  "must": [
+   "ADVAN|アドバン"
+  ],
+  "any": [
+   "RACING|レーシング"
+  ]
+ },
+ {
+  "name": "Weds Sport SA-72R",
+  "queries": [
+   "WEDS SPORT SA-72R",
+   "ウェッズスポーツ SA-72R"
+  ],
+  "max_price_jpy": 130000,
+  "must": [
+   "SA-?72R"
+  ],
+  "any": [
+   "WEDS|ウェッズ"
+  ]
+ }
+]

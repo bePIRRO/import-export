@@ -1,0 +1,13 @@
+<nav class="nav nav-pills mb-3 gap-1">
+  @for (t of tabs; track t) {
+    <button
+      type="button"
+      class="nav-link"
+      [class.active]="tab() === t"
+      [attr.aria-current]="tab() === t ? 'page' : null"
+      (click)="tab.set(t)"
+    >
+      {{ 'nav.' + t | transloco }}
+    </button>
+  }
+</nav>

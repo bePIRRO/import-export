@@ -35,6 +35,7 @@ Platform keys: `yahoo`, `paypay`, `rakuma`, `jmty`. `jmty` is supported but off 
 
 ```
 python src/api.py                          # local API on http://127.0.0.1:8765 (standard library only)
+python mock/serve_mock.py                  # same API on FAKE data (mock/): no tracker run, no site requests, real files untouched
 cd web && npm install && npm start         # Angular dev server on http://localhost:4200
 cd web && npx ng test --watch=false        # web tests (Vitest)
 MSYS_NO_PATHCONV=1 npx ng build --base-href /import-export/   # production build, as CI does (Git Bash needs the env var)
@@ -90,3 +91,17 @@ Per-platform config lives in the `PLATFORMS` dict (search URL builder, `id_re`/`
 - Yahoo category filter `auccat` is deliberately NOT sent: Yahoo drops the query on zero hits, which would flood "Da verificare". The `YAHOO_CATEGORY` constant documents this.
 - PayPay: SSR Next.js, `__NEXT_DATA__` at `searchState.search.result.items`. Only `z`-prefixed ids are kept (`n`-prefixed shop items are new goods).
 - Rakuma: item-box markup, titles from the visible anchor text.
+
+## Making the repo private (prepared, NOT done yet)
+
+The repo is public today. Nothing below is applied until the owner flips it. Code readiness lives in one constant: `REPO_VISIBILITY` in `web/src/app/core/github.config.ts`.
+
+What breaks when the repo becomes private, and what is already handled:
+
+- **GitHub mode of the web app** reads `raw.githubusercontent.com` and `api.github.com` without a token; both answer 404 for a private repo. Set `REPO_VISIBILITY = 'private'`: `ApiService` then ignores a stored `github` mode and refuses `setMode('github')`, so the app uses the local API only (`python src/api.py`). Do not add a token box (see the rule above). Tests: "ApiService with a private repository".
+- **GitHub Pages** (free plan) needs a public repo. `pages.yml` skips build and deploy when `github.event.repository.private` is true. Also set `REPO_VISIBILITY = 'private'` so a stale site is not relied on; unpublish the Pages site in Settings, Pages.
+- **GitHub Actions** keep working. Private repos on the free plan have a monthly minutes quota (check the current figure in GitHub's billing page): `run-tracker.yml` runs twice a day, so look at the run times after the switch. `apply-watchlist.yml` (watchlist edits through an issue) and the `GITHUB_TOKEN` permissions need no change.
+- **Branch `data`** (results, `seen.json`) becomes private with the repo. Anything that read it unauthenticated stops working; the local tracker (`python src/tracker.py`) and `src/api.py` do not depend on it.
+- **Client data never goes in this repo or its `data` branch while it is public.** Keep client requests, names and addresses in a private place (private sheet, private repo or an untracked local file). `.gitignore` already covers local result files; add any new client file there before creating it.
+
+Switch checklist (do in order, only when the owner asks): 1) set `REPO_VISIBILITY = 'private'`, run `cd web && npx ng test --watch=false`, commit and push; 2) GitHub, Settings, General, Danger Zone, "Change visibility"; 3) Settings, Pages: unpublish; 4) confirm the next scheduled `run-tracker` run succeeds and note its minutes.

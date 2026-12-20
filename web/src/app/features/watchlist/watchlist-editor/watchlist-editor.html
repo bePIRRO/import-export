@@ -1,0 +1,224 @@
+<section class="card mb-3">
+  <div class="card-body">
+    <h2 class="h5 card-title">{{ 'watchlist.title' | transloco }}</h2>
+    <p class="text-body-secondary small">
+      {{ 'watchlist.hint' | transloco }}
+      {{ (api.mode() === 'github' ? 'watchlist.hostedHint' : 'watchlist.localHint') | transloco }}
+    </p>
+    @if (message()) {
+      <div
+        role="alert"
+        class="alert py-2"
+        [class.alert-danger]="isError()"
+        [class.alert-success]="!isError()"
+      >
+        {{ message() }}
+        @if (waiting()) {
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-success ms-2"
+            (click)="reload()"
+          >
+            {{ 'watchlist.reload' | transloco }}
+          </button>
+        }
+      </div>
+    }
+    <div class="row g-3">
+      <div class="col-12 col-md-4 col-lg-3">
+        <button
+          type="button"
+          class="btn btn-outline-primary btn-sm mb-2 new-group"
+          (click)="add()"
+        >
+          {{ 'watchlist.new' | transloco }}
+        </button>
+        <input
+          type="search"
+          class="form-control form-control-sm mb-2 group-search"
+          [value]="query()"
+          (input)="setQuery($event)"
+          [placeholder]="'watchlist.search' | transloco"
+          [attr.aria-label]="'watchlist.search' | transloco"
+        />
+        <div class="list-group groups-list">
+          @for (i of visible(); track i) {
+            <button
+              type="button"
+              class="list-group-item list-group-item-action"
+              [class.active]="i === index()"
+              (click)="select(i)"
+            >
+              {{ groups()[i].name }}
+            </button>
+          } @empty {
+            <p class="text-body-secondary small mb-0">{{ 'watchlist.noMatch' | transloco }}</p>
+          }
+        </div>
+      </div>
+      <div class="col-12 col-md-8 col-lg-9">
+        @if (draft(); as d) {
+          <form class="d-flex flex-column gap-3" (submit)="$event.preventDefault(); save()">
+            <div>
+              <label class="form-label" for="wl-name">{{
+                'watchlist.field.name' | transloco
+              }}</label>
+              <input
+                id="wl-name"
+                class="form-control"
+                [value]="d.name"
+                (input)="set('name', $event)"
+              />
+            </div>
+            <div>
+              <label class="form-label" for="wl-price">{{
+                'watchlist.field.maxPrice' | transloco
+              }}</label>
+              <input
+                id="wl-price"
+                class="form-control"
+                [value]="d.maxPrice"
+                (input)="set('maxPrice', $event)"
+                inputmode="numeric"
+              />
+            </div>
+            <div>
+              <label class="form-label" for="wl-queries">{{
+                'watchlist.field.queries' | transloco
+              }}</label>
+              <textarea
+                id="wl-queries"
+                class="form-control font-monospace"
+                rows="4"
+                [value]="d.queries"
+                (input)="set('queries', $event)"
+              ></textarea>
+            </div>
+            <div>
+              <label class="form-label" for="wl-must">{{
+                'watchlist.field.must' | transloco
+              }}</label>
+              <textarea
+                id="wl-must"
+                class="form-control font-monospace"
+                rows="3"
+                [value]="d.must"
+                (input)="set('must', $event)"
+              ></textarea>
+            </div>
+            <div>
+              <label class="form-label" for="wl-any">{{
+                'watchlist.field.any' | transloco
+              }}</label>
+              <textarea
+                id="wl-any"
+                class="form-control font-monospace"
+                rows="3"
+                [value]="d.any"
+                (input)="set('any', $event)"
+              ></textarea>
+            </div>
+            <div>
+              <label class="form-label" for="wl-exclude">{{
+                'watchlist.field.exclude' | transloco
+              }}</label>
+              <textarea
+                id="wl-exclude"
+                class="form-control font-monospace"
+                rows="3"
+                [value]="d.exclude"
+                (input)="set('exclude', $event)"
+              ></textarea>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary" [disabled]="busy()">
+                  {{ (api.mode() === 'github' ? 'watchlist.saveGithub' : 'watchlist.save') | transloco }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  (click)="select(index())"
+                  [disabled]="busy()"
+                >
+                  {{ 'watchlist.cancel' | transloco }}
+                </button>
+                @if (index() >= 0) {
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    (click)="duplicate()"
+                    [disabled]="busy()"
+                  >
+                    {{ 'watchlist.duplicate' | transloco }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    (click)="move(-1)"
+                    [disabled]="busy() || index() === 0"
+                    [attr.aria-label]="'watchlist.moveUp' | transloco"
+                  >
+                    ▲
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary"
+                    (click)="move(1)"
+                    [disabled]="busy() || index() === groups().length - 1"
+                    [attr.aria-label]="'watchlist.moveDown' | transloco"
+                  >
+                    ▼
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-outline-danger"
+                    (click)="remove()"
+                    [disabled]="busy()"
+                  >
+                    {{ 'watchlist.delete' | transloco }}
+                  </button>
+                }
+            </div>
+            <section class="border rounded p-3 rules-test">
+              <label class="form-label" for="wl-test">{{ 'watchlist.test.label' | transloco }}</label>
+              <input
+                id="wl-test"
+                class="form-control"
+                [value]="testTitle()"
+                (input)="setTestTitle($event)"
+                [placeholder]="'watchlist.test.placeholder' | transloco"
+              />
+              @if (testResult(); as t) {
+                <p
+                  class="mt-2 mb-1 fw-semibold"
+                  [class.text-success]="t.verdict === 'ok'"
+                  [class.text-danger]="t.verdict === 'rejected'"
+                >
+                  {{ 'watchlist.test.' + t.verdict | transloco }}
+                </p>
+                <ul class="small mb-1">
+                  @for (r of t.rules; track $index) {
+                    <li>
+                      <code>{{ r.field }}</code> <code>{{ r.pattern }}</code>:
+                      {{
+                        (r.matched === null
+                          ? 'watchlist.test.cannot'
+                          : r.matched
+                            ? 'watchlist.test.match'
+                            : 'watchlist.test.noMatch'
+                        ) | transloco
+                      }}
+                    </li>
+                  }
+                </ul>
+              }
+              <p class="text-body-secondary small mb-0">{{ 'watchlist.test.note' | transloco }}</p>
+            </section>
+          </form>
+        } @else {
+          <p class="text-body-secondary small">{{ 'watchlist.pick' | transloco }}</p>
+        }
+      </div>
+    </div>
+  </div>
+</section>

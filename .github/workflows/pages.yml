@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   build:
+    # Pages gratuito richiede un repo pubblico: con repo privato il deploy viene saltato, non fallisce.
+    if: github.event.repository.private == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

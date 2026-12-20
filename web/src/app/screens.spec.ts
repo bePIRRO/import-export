@@ -4,11 +4,11 @@ import { TestBed } from '@angular/core/testing';
 import { ApiService, DEFAULT_API } from './core/api.service';
 import { App } from './app';
 import { provideTestI18n } from './testing';
-import { Favorites } from './features/favorites/favorites';
+import { Favorites } from './features/favorites/favorites/favorites';
 import { FavoritesService } from './features/favorites/favorites.service';
-import { ResultsTable } from './features/results/results-table';
-import { RunPanel } from './features/run/run-panel';
-import { WatchlistEditor } from './features/watchlist/watchlist-editor';
+import { ResultsTable } from './features/results/results-table/results-table';
+import { RunPanel } from './features/run/run-panel/run-panel';
+import { WatchlistEditor } from './features/watchlist/watchlist-editor/watchlist-editor';
 
 const ROWS = [
   {
@@ -71,7 +71,8 @@ describe('App shell', () => {
     expect(nav).toContain('Watchlist');
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('nav.nav-pills')).not.toBeNull();
-    expect(el.querySelector('.badge.text-bg-danger')).not.toBeNull();
+    // senza API raggiungibile compare la guida all'avvio al posto del vecchio badge
+    expect(el.textContent).toContain('python src/api.py');
   });
 
   it('shows the "how to start the API" help when the API is unreachable', async () => {
@@ -100,17 +101,12 @@ describe('App shell', () => {
     );
   });
 
-  it('rejects a non-local API address without calling it', () => {
+  it('has no API address field in the shell, so the address cannot be changed from the page', () => {
     const { api } = setup();
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const input = el.querySelector('.conn input') as HTMLInputElement;
-    input.value = 'https://evil.example';
-    input.dispatchEvent(new Event('input'));
-    (el.querySelector('.conn button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect(el.textContent).toContain('locale');
+    expect(el.querySelector('input')).toBeNull();
     expect(api.baseUrl()).toBe(DEFAULT_API);
   });
 });

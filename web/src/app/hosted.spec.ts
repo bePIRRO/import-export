@@ -11,9 +11,9 @@ import {
   RUN_WORKFLOW_URL,
 } from './core/github.config';
 import { provideTestI18n } from './testing';
-import { ResultsTable } from './features/results/results-table';
-import { RunPanel } from './features/run/run-panel';
-import { WatchlistEditor } from './features/watchlist/watchlist-editor';
+import { ResultsTable } from './features/results/results-table/results-table';
+import { RunPanel } from './features/run/run-panel/run-panel';
+import { WatchlistEditor } from './features/watchlist/watchlist-editor/watchlist-editor';
 
 const RUNS = `${GH_API}/actions/workflows/run-tracker.yml/runs?per_page=1`;
 const CONTENTS = `${GH_API}/contents/watchlist.json?ref=main`;
@@ -49,10 +49,11 @@ describe('Hosted mode: app shell', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('input[type=password]')).toBeNull();
     expect(el.querySelector('input.token')).toBeNull();
-    expect(texts(el, '.conn button').some((t) => t.includes('Salva token'))).toBe(false);
-    expect(el.querySelector('header')?.textContent).not.toMatch(/token/i);
+    expect(texts(el, 'button').some((t) => t.includes('Salva token'))).toBe(false);
+    expect(el.textContent).not.toMatch(/token/i);
+    expect(el.querySelector('input')).toBeNull();
     expect(el.textContent).not.toContain('python src/api.py');
-    expect(el.textContent).toContain('connesso');
+    expect(el.textContent).not.toContain('GitHub non raggiungibile');
   });
 
   it('says GitHub is unreachable when the repository cannot be read', async () => {
@@ -79,7 +80,7 @@ describe('Hosted mode: app shell', () => {
     await tick();
     fixture.detectChanges();
     expect(el.textContent).not.toContain('GitHub non raggiungibile');
-    expect(el.textContent).toContain('connesso');
+    expect(el.textContent).not.toContain('Riprova');
   });
 });
 
