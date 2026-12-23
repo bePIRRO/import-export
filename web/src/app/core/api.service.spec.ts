@@ -3,7 +3,14 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
-import { ApiService, DEFAULT_API, isValidApiUrl } from './api.service';
+import {
+  ApiService,
+  DEFAULT_API,
+  DEV_MOCK,
+  GITHUB_MODE_AVAILABLE,
+  MockModeError,
+  isValidApiUrl,
+} from './api.service';
 import { GH_API } from './github.config';
 import { provideTestI18n } from '../testing';
 
@@ -131,5 +138,117 @@ describe('ApiService', () => {
     expect('setPassword' in api).toBe(false);
     expect('watchlistPassword' in api).toBe(false);
     expect('watchlistEditable' in api).toBe(false);
+  });
+});
+
+describe('ApiService dev mock (ng serve without the local API)', () => {
+  function setup(devMock: boolean) {
+    localStorage.clear();
+    localStorage.setItem('trackerMode', 'local');
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestI18n(),
+        { provide: DEV_MOCK, useValue: devMock },
+      ],
+    });
+    return { api: TestBed.inject(ApiService), http: TestBed.inject(HttpTestingController) };
+  }
+
+  async function unreachable(api: ApiService, http: HttpTestingController) {
+    await firstValueFrom(TestBed.inject(TranslocoService).load('it'));
+    const p = api.checkHealth();
+    http.expectOne(`${DEFAULT_API}/api/health`).error(new ProgressEvent('error'));
+    return p;
+  }
+
+  it('is off by default in tests: an unreachable API stays disconnected', async () => {
+    const { api, http } = setup(false);
+    expect(await unreachable(api, http)).toBe(false);
+    expect(api.connected()).toBe(false);
+    expect(api.mockActive()).toBe(false);
+  });
+
+  it('shows mock results and watchlist when the API is unreachable', async () => {
+    const { api, http } = setup(true);
+    expect(await unreachable(api, http)).toBe(true);
+    expect(api.connected()).toBe(true);
+    expect(api.mockActive()).toBe(true);
+    const r = await api.results();
+    expect(r.rows.length).toBeGreaterThan(20);
+    expect(r.rows.some((x) => x.nuovo)).toBe(true);
+    expect(r.rows.some((x) => !x.coerente)).toBe(true);
+    expect((await api.watchlist()).length).toBeGreaterThan(5);
+    http.expectNone(() => true);
+  });
+
+  it('keeps watchlist edits in memory only', async () => {
+    const { api, http } = setup(true);
+    await unreachable(api, http);
+    const gs = await api.watchlist();
+    await api.putWatchlist(gs.slice(1));
+    expect((await api.watchlist()).length).toBe(gs.length - 1);
+    http.expectNone(() => true);
+  });
+
+  it('cannot run, stop or probe with mock data, and says why in Italian', async () => {
+    const { api, http } = setup(true);
+    await unreachable(api, http);
+    for (const act of [() => api.run(['yahoo'], 2), () => api.stop(), () => api.probe('yahoo')]) {
+      const e = await Promise.resolve()
+        .then(act)
+        .catch((x) => x);
+      expect(e).toBeInstanceOf(MockModeError);
+      expect(api.errorMessage(e)).toMatch(/Dati finti/);
+    }
+    expect((await api.status()).state).toBe('idle');
+    http.expectNone(() => true);
+  });
+
+  it('a reachable API wins over the mock', async () => {
+    const { api, http } = setup(true);
+    await firstValueFrom(TestBed.inject(TranslocoService).load('it'));
+    const p = api.checkHealth();
+    http.expectOne(`${DEFAULT_API}/api/health`).flush({ ok: true, platforms: { yahoo: 'Y' } });
+    await p;
+    expect(api.mockActive()).toBe(false);
+  });
+});
+
+describe('ApiService with a private repository', () => {
+  function setupPrivate() {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTestI18n(),
+        { provide: GITHUB_MODE_AVAILABLE, useValue: false },
+      ],
+    });
+    return TestBed.inject(ApiService);
+  }
+
+  beforeEach(() => localStorage.clear());
+
+  it('starts in local mode even when github mode was stored earlier', () => {
+    localStorage.setItem('trackerMode', 'github');
+    expect(setupPrivate().mode()).toBe('local');
+  });
+
+  it('refuses to switch to github mode and keeps the local API', () => {
+    const api = setupPrivate();
+    api.setMode('github');
+    expect(api.mode()).toBe('local');
+    expect(localStorage.getItem('trackerMode')).not.toBe('github');
+  });
+
+  it('keeps github mode available while the repository is public', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideTestI18n()],
+    });
+    const api = TestBed.inject(ApiService);
+    api.setMode('github');
+    expect(api.mode()).toBe('github');
   });
 });

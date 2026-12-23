@@ -6,6 +6,14 @@ export const DATA_BRANCH = 'data';
 export const WORKFLOW_FILE = 'run-tracker.yml';
 export const WATCHLIST_PATH = 'watchlist.json';
 
+/**
+ * Visibilita' del repository. Mettere 'private' quando il repo diventa privato (checklist in CLAUDE.md,
+ * sezione "Making the repo private"): la modalita' GitHub legge raw.githubusercontent.com e api.github.com senza
+ * token, che per un repo privato rispondono 404, e GitHub Pages gratuito richiede un repo pubblico. Con 'private'
+ * l'app usa solo l'API locale (src/api.py).
+ */
+export const REPO_VISIBILITY: 'public' | 'private' = 'public';
+
 export const GH_API = `https://api.github.com/repos/${OWNER}/${REPO}`;
 export const GH_RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${DATA_BRANCH}`;
 
